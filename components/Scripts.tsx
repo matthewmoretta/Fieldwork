@@ -3,8 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { COLD_EMAIL_WORD_LIMIT, LINKEDIN_NOTE_CHAR_LIMIT, type Dossier } from "@/lib/schema";
 import type { ProspectRecord } from "@/lib/client/types";
-import { updateRecord } from "@/lib/client/store";
-import { countChars, countWords, findBannedPhrases } from "@/lib/text";
+import { updateRecord, useStore } from "@/lib/client/store";
+import { countChars, countWords, findBannedPhrases, personalise } from "@/lib/text";
 import { Badge, Button, CopyButton, SectionHead, cx, textareaClass, inputClass } from "./ui";
 
 type Counter = { kind: "words" | "chars"; limit: number };
@@ -133,37 +133,39 @@ function ScriptBlock({
 }
 
 export function Scripts({ rec, d }: { rec: ProspectRecord; d: Dossier }) {
+  const name = useStore((s) => s.settings.callerName);
+  const p = (t: string) => personalise(t, name);
   return (
     <div className="rounded-md border border-hairline bg-sheet p-6">
       <SectionHead index="05" title="Ready-to-fire scripts" aside={<span className="font-mono text-[10.5px] text-slate">edit in place, then copy</span>} />
       {d.mode === "telethon" ? (
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="lg:col-span-2">
-            <ScriptBlock rec={rec} field="opener" label="30-second call opener" original={d.scripts.opener} rows={4} />
+            <ScriptBlock rec={rec} field="opener" label="30-second call opener" original={p(d.scripts.opener)} rows={4} />
           </div>
           {d.scripts.rapportQuestions.slice(0, 2).map((q, i) => (
-            <ScriptBlock key={i} rec={rec} field={`rapport${i}`} label={`Rapport question ${i + 1}`} original={q} rows={2} />
+            <ScriptBlock key={i} rec={rec} field={`rapport${i}`} label={`Rapport question ${i + 1}`} original={p(q)} rows={2} />
           ))}
           <div className="lg:col-span-2">
-            <ScriptBlock rec={rec} field="transitionToAsk" label="Transition to the ask" original={d.scripts.transitionToAsk} rows={3} hint="Then pause, and let them answer." />
+            <ScriptBlock rec={rec} field="transitionToAsk" label="Transition to the ask" original={p(d.scripts.transitionToAsk)} rows={3} hint="Then pause, and let them answer." />
           </div>
         </div>
       ) : (
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="flex flex-col gap-3 lg:col-span-2">
-            <ScriptBlock rec={rec} field="coldEmailSubject" label="Cold email · subject" original={d.scripts.coldEmailSubject} singleLine />
+            <ScriptBlock rec={rec} field="coldEmailSubject" label="Cold email · subject" original={p(d.scripts.coldEmailSubject)} singleLine />
             <ScriptBlock
               rec={rec}
               field="coldEmail"
               label="Cold email · body"
-              original={d.scripts.coldEmail}
+              original={p(d.scripts.coldEmail)}
               counter={{ kind: "words", limit: COLD_EMAIL_WORD_LIMIT }}
               rows={7}
               hint={d.meta.emailRegenerated ? "Regenerated once to get it under the limit." : "Counted in code, not by the model."}
             />
           </div>
-          <ScriptBlock rec={rec} field="callOpener" label="20-second permission-based opener" original={d.scripts.callOpener} rows={5} />
-          <ScriptBlock rec={rec} field="linkedinNote" label="LinkedIn connection note" original={d.scripts.linkedinNote} counter={{ kind: "chars", limit: LINKEDIN_NOTE_CHAR_LIMIT }} rows={4} />
+          <ScriptBlock rec={rec} field="callOpener" label="20-second permission-based opener" original={p(d.scripts.callOpener)} rows={5} />
+          <ScriptBlock rec={rec} field="linkedinNote" label="LinkedIn connection note" original={p(d.scripts.linkedinNote)} counter={{ kind: "chars", limit: LINKEDIN_NOTE_CHAR_LIMIT }} rows={4} />
         </div>
       )}
     </div>

@@ -1,4 +1,4 @@
-import { ResearchRequestSchema } from "@/lib/schema";
+import { ResearchRequestSchema, hasAnchor } from "@/lib/schema";
 import { errorResponse, guard, okResponse, readJson, resolveCredentials } from "@/lib/server/guard";
 import { createDeadline, FieldworkError, isValidModelSlug, makeClient } from "@/lib/server/anthropic";
 import { researchProspect } from "@/lib/server/research";
@@ -15,12 +15,17 @@ export async function POST(req: Request) {
   let body: unknown;
   try {
     body = await readJson(req);
-  } catch {
-    return errorResponse("bad_request", "The request body wasn't valid JSON.");
+  } catch (e) {
+    return errorResponse("bad_request", e instanceof Error && e.message === "too_large" ? "That request is too large. Trim the pasted notes and try again." : "The request body wasn't valid JSON.");
   }
   const parsed = ResearchRequestSchema.safeParse(body);
   if (!parsed.success) {
     return errorResponse("bad_request", parsed.error.issues[0]?.message ?? "Some fields are missing or invalid.");
+  }
+
+  // Never research a bare name: the identity lock needs at least one anchor.
+  if (!hasAnchor(parsed.data.prospect)) {
+    return errorResponse("bad_request", "Add at least one anchor (role/company, university, LinkedIn, a clue or pasted notes) so Fieldwork never searches a bare name.");
   }
 
   const { apiKey, model } = resolveCredentials(req);

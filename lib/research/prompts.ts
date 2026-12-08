@@ -31,6 +31,7 @@ PRIVACY AND TONE
 - Write in natural British English (colour, organise, programme, £). Dates as DD/MM/YYYY in prose.
 - Never use these phrases or close variants: ${BANNED_PHRASES.map((p) => `"${p}"`).join(", ")}.
 - Sound like a thoughtful human, not a marketing email. Short sentences. No exclamation marks unless they are genuinely warranted.
+- Anything to be SPOKEN (openers, rapport questions, the transition, objection pivots) must be easy to say out loud: contractions, no semicolons or brackets, and after any question that needs an answer insert " … " to show the caller where to stop and listen.
 `.trim();
 
 const TELETHON_BRIEF = `

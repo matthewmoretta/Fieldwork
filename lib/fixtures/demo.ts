@@ -111,7 +111,7 @@ const isla: Fixture = {
     },
     scripts: {
       opener:
-        "Hi, is that Isla? Hi Isla, it's [Caller name], I'm a second-year student calling from the University of Ashworth. Is now an OK time for a quick chat? We're ringing recent grads to share what's happening on campus and hear how you're getting on. I saw you were a Geographer, same building as half my mates!",
+        "Hi, is that Isla? … Hi Isla, it's [Caller name], I'm a second-year at the University of Ashworth. Have you got five minutes for a quick chat? … Brilliant. We're ringing recent grads to share what's going on at uni and hear how you're getting on. Your record says you did Geography: same building as half my mates!",
       rapportQuestions: [
         "You were social sec for the Hillwalking Society, weren't you? What was the best trip you organised?",
         "What did you end up doing after Geography? Has the flood-resilience side stuck with you at all?",
@@ -230,7 +230,7 @@ const marcus: Fixture = {
     },
     scripts: {
       opener:
-        "Good evening, is that Marcus? Hello Marcus, my name's [Caller name], I'm a current student at the University of Ashworth. Have you got a few minutes? I'm calling Economics alumni to share some news from campus, and I noticed from your record you played cello in the Symphony Orchestra: they've just done their 75th-anniversary concert.",
+        "Good evening, is that Marcus? … Hello Marcus, my name's [Caller name], I'm a current student at the University of Ashworth. Is now a good time for a few minutes? … Thank you. I'm calling Economics alumni with some news from campus, and your record says you played cello in the Symphony Orchestra. They've just done their 75th-anniversary concert.",
       rapportQuestions: [
         "What was the orchestra like in your day? Did you ever play in the Great Hall?",
         "How did Economics at Ashworth shape where you ended up? I'm always curious what people did with it.",
@@ -354,7 +354,7 @@ const priya: Fixture = {
       coldEmail:
         "Hi Priya,\n\nCongrats on the Series B. Fifteen engineering hires usually means the on-call rota doubles before the runbooks do.\n\nYour NorthDevOps point that pager load is a leadership metric stuck with me. Tideline helps teams like yours cut alert noise and make post-mortems consistent as they scale.\n\nWorth a 15-minute swap of notes next week?\n\n[Your name]",
       callOpener:
-        "Hi Priya, it's [Your name] from Tideline. This is a cold call, so feel free to hang up, but could I have 30 seconds to tell you why I rang? ... Thanks. With fifteen engineers joining after the Series B, most VPs I speak to find on-call gets noisier before it gets better. I'm curious how you're thinking about that.",
+        "Hi Priya, it's [Your name] from Tideline. This is a cold call, so feel free to hang up, but could I have 30 seconds to tell you why I rang? … Thanks. With fifteen engineers joining after the Series B, most VPs I speak to find on-call gets noisier before it gets better. I'm curious how you're thinking about that.",
       linkedinNote:
         "Hi Priya, enjoyed your NorthDevOps talk on on-call without burnout. I work on incident tooling and would value following your thinking as Halden scales.",
     },

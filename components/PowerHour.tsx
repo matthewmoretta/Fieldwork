@@ -40,12 +40,15 @@ export function PowerHour() {
     setRows(result.rows);
   }
 
+  const needsAnchor = (r: BatchRow) => !(r.company.trim() || r.role.trim() || r.gradYear.trim() || (mode === "telethon" && batchUni.trim()));
+  const bare = rows ? rows.filter(needsAnchor).length : 0;
+
   function editRow(i: number, k: keyof BatchRow, v: string) {
     setRows((rs) => rs && rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
   }
 
   function addAndRun() {
-    if (!rows?.length) return;
+    if (!rows?.length || bare > 0) return;
     const s = getState();
     const ctx = { callerName: s.settings.callerName, offering: s.settings.offering[mode] };
     const created = rows
@@ -167,6 +170,11 @@ export function PowerHour() {
               {notice}
             </p>
           )}
+          {bare > 0 && (
+            <p className="rounded-sm border border-warn-line bg-warn-soft px-2.5 py-1.5 text-[12px] text-warn">
+              {bare} row{bare === 1 ? " has" : "s have"} only a name. Add a {mode === "telethon" ? "grad year or university" : "company or role"} so Fieldwork never searches a bare name.
+            </p>
+          )}
           <div className="overflow-x-auto rounded-sm border border-hairline bg-sheet">
             <table className="w-full min-w-[520px] border-collapse text-[12px]">
               <caption className="sr-only">Preview: correct anything before running</caption>
@@ -186,7 +194,8 @@ export function PowerHour() {
                       <td key={k} className="p-1">
                         <input
                           aria-label={`${k} for row ${i + 1}`}
-                          className={cx(inputClass, "h-7 px-1.5 text-[12px]", (k === "phone" || k === "gradYear") && "font-mono")}
+                          aria-invalid={k !== "fullName" && k !== "phone" && k !== "email" && needsAnchor(r) ? true : undefined}
+                          className={cx(inputClass, "h-7 px-1.5 text-[12px]", (k === "phone" || k === "gradYear") && "font-mono", k !== "fullName" && k !== "phone" && k !== "email" && needsAnchor(r) && "!border-warn")}
                           value={r[k]}
                           onChange={(e) => editRow(i, k, e.target.value)}
                         />
@@ -206,7 +215,7 @@ export function PowerHour() {
             <Button variant="ghost" size="sm" onClick={() => setRows(null)}>
               ← Edit paste
             </Button>
-            <Button variant="primary" onClick={addAndRun} disabled={!rows.length}>
+            <Button variant="primary" onClick={addAndRun} disabled={!rows.length || bare > 0}>
               Queue &amp; run {rows.length}
               <span className="ml-1 flex items-center gap-0.5 opacity-80">
                 <Kbd className="!border-accent-ink/30 !text-accent-ink">

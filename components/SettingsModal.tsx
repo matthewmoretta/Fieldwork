@@ -83,7 +83,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
 
         <section className="flex flex-col gap-2 border-t border-hairline pt-4">
           <div className="label-caps">Demo Mode</div>
-          <div role="radiogroup" aria-label="Demo Mode" className="flex w-fit rounded-sm border border-hairline-strong p-0.5">
+          <div role="group" aria-label="Demo Mode" className="flex w-fit rounded-sm border border-hairline-strong p-0.5">
             {(
               [
                 ["auto", "Auto"],
@@ -93,8 +93,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
             ).map(([v, l]) => (
               <button
                 key={v}
-                role="radio"
-                aria-checked={demoChoice === v}
+                aria-pressed={demoChoice === v}
                 onClick={() => updateSettings({ demo: v === "auto" ? null : v === "on" })}
                 className={cx("h-7 rounded-xs px-3 text-[12.5px] font-medium", demoChoice === v ? "bg-accent text-accent-ink" : "text-slate hover:text-ink")}
               >
@@ -137,7 +136,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
             <div className="label-caps">Theme</div>
             <p className="text-[12px] text-slate">Paper (light) or ink (dark). Auto follows your system.</p>
           </div>
-          <div role="radiogroup" aria-label="Theme" className="flex rounded-sm border border-hairline-strong p-0.5">
+          <div role="group" aria-label="Theme" className="flex rounded-sm border border-hairline-strong p-0.5">
             {(
               [
                 [null, "Auto"],
@@ -147,8 +146,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
             ).map(([v, l]) => (
               <button
                 key={l}
-                role="radio"
-                aria-checked={settings.theme === v}
+                aria-pressed={settings.theme === v}
                 onClick={() => updateSettings({ theme: v })}
                 className={cx("h-7 rounded-xs px-3 text-[12.5px] font-medium", settings.theme === v ? "bg-accent text-accent-ink" : "text-slate hover:text-ink")}
               >

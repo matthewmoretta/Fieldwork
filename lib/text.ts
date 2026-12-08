@@ -195,6 +195,13 @@ export function displaySourceDate(raw: string | null | undefined): string {
   return formatUkDate(d);
 }
 
+/** Swaps the [Caller name] / [Your name] placeholders for the caller's own first name, when they've set one. */
+export function personalise(text: string, name: string): string {
+  const n = name.trim();
+  if (!n) return text;
+  return text.replace(/\[(?:caller name|your name|caller|name of caller)\]/gi, n);
+}
+
 export function domainOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");

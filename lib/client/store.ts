@@ -26,6 +26,7 @@ export type AppState = {
   serverStatus: ServerStatus | null;
   insecureDefault: boolean;
   resumedRun: boolean;
+  storageFull: boolean;
 };
 
 const initial: AppState = {
@@ -40,6 +41,7 @@ const initial: AppState = {
   serverStatus: null,
   insecureDefault: false,
   resumedRun: false,
+  storageFull: false,
 };
 
 let state: AppState = initial;
@@ -53,7 +55,10 @@ export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<Ap
   const next = typeof patch === "function" ? patch(state) : patch;
   const prev = state;
   state = { ...state, ...next };
-  if (state.records !== prev.records) persist.saveRecords(state.records);
+  if (state.records !== prev.records) {
+    const ok = persist.saveRecords(state.records);
+    if (ok === state.storageFull) state = { ...state, storageFull: !ok };
+  }
   if (state.settings !== prev.settings) persist.saveSettings(state.settings);
   if (state.queue !== prev.queue) persist.saveQueue(state.queue);
   listeners.forEach((l) => l());

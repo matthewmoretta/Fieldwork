@@ -13,6 +13,7 @@ import { Scripts } from "./Scripts";
 import { Objections } from "./Objections";
 import { Debrief } from "./Debrief";
 import { MODE_LABEL } from "./Header";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 export function DossierPanel() {
   const records = useStore((s) => s.records);
@@ -24,12 +25,15 @@ export function DossierPanel() {
     <section aria-label="Dossier" className="min-w-0 bg-paper">
       <div className="mx-auto w-full max-w-[1040px] px-4 py-5 min-[900px]:px-8 min-[900px]:py-7">
         {rec && (
-          <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="sticky top-0 z-20 -mx-4 mb-4 flex items-center justify-between gap-3 border-b border-hairline bg-paper/95 px-4 py-2 backdrop-blur min-[900px]:top-14 min-[900px]:-mx-8 min-[900px]:px-8">
             <nav aria-label="Dossier sections" className="flex items-center gap-4 font-mono text-[11px] text-slate">
               {rec.dossier && (
                 <>
                   <a href="#before" className="hover:text-ink">
                     A · Before
+                  </a>
+                  <a href="#scripts" className="hover:text-ink">
+                    Scripts
                   </a>
                   <a href="#during" className="hover:text-ink">
                     B · During
@@ -52,7 +56,9 @@ export function DossierPanel() {
             </Button>
           </div>
         )}
-        {!rec ? <EmptyState /> : rec.status === "Researching" ? <Researching rec={rec} /> : rec.dossier ? <Dossier rec={rec} dossier={rec.dossier} /> : <FailedOrQueued rec={rec} />}
+        <ErrorBoundary resetKey={rec ? `${rec.id}:${rec.updatedAt}` : null}>
+          {!rec ? <EmptyState /> : rec.status === "Researching" ? <Researching rec={rec} /> : rec.dossier ? <Dossier rec={rec} dossier={rec.dossier} /> : <FailedOrQueued rec={rec} />}
+        </ErrorBoundary>
       </div>
     </section>
   );
@@ -133,8 +139,11 @@ function FailedOrQueued({ rec }: { rec: ProspectRecord }) {
           disabled={busy}
           onClick={async () => {
             setBusy(true);
-            await researchRecord(rec.id, { retry: false });
-            setBusy(false);
+            try {
+              await researchRecord(rec.id, { retry: false });
+            } finally {
+              setBusy(false);
+            }
           }}
         >
           {rec.status === "Failed" ? "Try again" : "Research now"}
@@ -165,8 +174,11 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
     updateRecord(rec.id, { input: { ...rec.input, clue: merged } });
     setClue("");
     setRerunning(true);
-    await researchRecord(rec.id, { retry: false });
-    setRerunning(false);
+    try {
+      await researchRecord(rec.id, { retry: false });
+    } finally {
+      setRerunning(false);
+    }
   }
 
   const warnings: { tone: "warn" | "danger" | "neutral"; text: string }[] = [];
@@ -270,7 +282,7 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
       </header>
 
       {/* --------------------------- A. Before ------------------------------ */}
-      <div id="before" className="scroll-mt-20">
+      <div id="before" className="scroll-mt-28">
         <div className="mb-3 flex items-baseline gap-3">
           <span className="font-mono text-[11px] text-slate">A</span>
           <h2 className="font-serif text-[24px] italic leading-none text-ink">Before the call</h2>
@@ -343,18 +355,18 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
           </div>
         </div>
 
-        <div className="mt-6">
+        <div id="scripts" className="mt-6 scroll-mt-28">
           <Scripts rec={rec} d={d} />
         </div>
       </div>
 
       {/* --------------------------- B. During ------------------------------ */}
-      <div id="during" className="scroll-mt-20">
+      <div id="during" className="scroll-mt-28">
         <Objections d={d} />
       </div>
 
       {/* --------------------------- C. After ------------------------------- */}
-      <div id="after" className="scroll-mt-20">
+      <div id="after" className="scroll-mt-28">
         <Debrief rec={rec} />
       </div>
 

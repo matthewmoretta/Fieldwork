@@ -34,6 +34,11 @@ export const ProspectInputSchema = z.object({
   pastedNotes: z.string().max(500_000).optional().default(""),
 });
 export type ProspectInput = z.infer<typeof ProspectInputSchema>;
+
+/** True when there's something besides the name to anchor searches on. */
+export function hasAnchor(p: Pick<ProspectInput, "roleCompany" | "university" | "gradYear" | "linkedinUrl" | "clue" | "pastedNotes">) {
+  return [p.roleCompany, p.university, p.gradYear, p.linkedinUrl, p.clue, p.pastedNotes].some((x) => Boolean(x && x.trim()));
+}
 export type ProspectInputDraft = z.input<typeof ProspectInputSchema>;
 
 /* ------------------------------------------------------------------ */

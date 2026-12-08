@@ -14,8 +14,8 @@ export async function POST(req: Request) {
   let body: unknown;
   try {
     body = await readJson(req);
-  } catch {
-    return errorResponse("bad_request", "The request body wasn't valid JSON.");
+  } catch (e) {
+    return errorResponse("bad_request", e instanceof Error && e.message === "too_large" ? "That request is too large." : "The request body wasn't valid JSON.");
   }
   const parsed = DebriefRequestSchema.safeParse(body);
   if (!parsed.success) return errorResponse("bad_request", parsed.error.issues[0]?.message ?? "Invalid debrief.");

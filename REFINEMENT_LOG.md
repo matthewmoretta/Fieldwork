@@ -1,0 +1,49 @@
+# Refinement log
+
+Three-agent loop. **A** = Cold Caller (UX and copy realism), **B** = Red Team (edge cases, security, resilience), **C** = Overseer and lead engineer (gatekeeper and builder). C's DNA gate: no new dependencies, no new popups, no visual clutter, and keep the Alabaster / Oxford Green editorial look and the core workflow. Each cycle passes `npm run build`, `npm run lint`, `tsc --noEmit` and `npm test` with zero errors before it's committed.
+
+---
+
+## Cycle 1 · 08/12/2026
+
+### A · Cold Caller: friction log
+1. Scripts still say "[Caller name]" / "[Your name]" even after you've set your name in Settings, so you have to edit every script before reading it.
+2. After logging a debrief you have to scroll back to the top to reach "Next prospect", which costs time between calls.
+3. The opener, the script you need first, sits about 1,000px down. The section links at the top scroll away, so you can't jump back.
+4. The Isla opener asks "Is now an OK time?" and then carries straight on: on a live call you'd talk over their answer. It has no pause cues.
+5. "I saw you were a Geographer" sounds like you looked her up; "Your record says…" is honest and natural.
+6. All UI copy was checked for American spellings: none found (every hit was a CSS class name).
+
+### B · Red Team: bug list
+1. **At 390px the header overflows by 267px.** About, Settings and **Lock** fall off-screen: an accessibility bug, and on a shared phone a security one.
+2. The server accepts a **bare name** (`{fullName: "Jo Bloggs"}` and nothing else). Only the browser enforced the anchor rule, so a direct API call could break the identity lock.
+3. A body over 1MB returns "wasn't valid JSON", which is misleading.
+4. If `researchRecord` ever throws unexpectedly, the prospect stays on "Researching" forever and the form button stays on "Researching…".
+5. Double-clicking "Try again", or re-running a prospect the queue is already processing, starts a second paid API call for the same prospect.
+6. A saved dossier from an older schema version would crash the whole page on load: there was no validation and no error boundary.
+7. If browser storage is full, saves fail silently and work is lost without warning.
+8. The mode and Settings switches used `role="radio"` without arrow-key handling, so the ARIA promised behaviour that wasn't there.
+9. Power Hour rows that are only a name would fail one by one on the server, after the caller had pressed Run.
+10. Tested and holding: no or wrong passcode (401, then 429 after 10 attempts), bad JSON, empty name, bad mode, path-like model slug (`../../etc`), 35,000-character paste with a fake key, wrong outcome on the debrief route. No `any` in the codebase; the 5 `as unknown as` casts all sit at the SDK boundary.
+
+### C · Overseer: decisions
+**Approved and built**
+- B1: the header wraps below 900px and is only sticky on wide screens; the nav scrolls sideways if needed; buttons don't break across lines. Now 0px overflow at 390, 899 and 1280.
+- B2: the server rejects bare names with a clear message (shared `hasAnchor()` used by the form and the route).
+- B3: an honest "too large" message.
+- B4, B5: `researchRecord` has a catch-all (status → Failed with a message), an in-flight guard per prospect, and `try/finally` on every busy flag.
+- B6: saved dossiers are schema-checked on load (a bad one becomes "Failed: research again"), plus a small `ErrorBoundary` around the dossier panel so one bad record can't blank the app.
+- B7: a thin warning bar appears only when storage is full.
+- B8: `aria-pressed` toggle buttons instead of fake radios.
+- B9: Power Hour preview flags name-only rows, highlights the missing cell and disables Run until fixed.
+- A1: `[Caller name]` / `[Your name]` are swapped for your name live (Reset and Copy use the personalised text).
+- A2: **"Save & next prospect →"** is the primary debrief action, with a quiet "Save only".
+- A3: the section bar (A · Before / Scripts / B · During / C · After + Next prospect) is sticky, with a new Scripts anchor. No new elements; the existing bar just stays put.
+- A4, A5: fixture openers rewritten with "…" pause cues and honest "your record says"; the research prompt now asks for spoken-friendly scripts with "…" after any question that needs an answer.
+
+**Vetoed**
+- ⌘Enter doing double duty (format, then save) in the debrief: too clever, and risks saving by accident.
+- A floating "objections" bar pinned to the bottom of the screen: adds clutter; keys 1–4 already open and scroll to the drawer.
+- Defaulting the debrief outcome to "No Answer": guessing wrong is worse than one click.
+
+**Gate:** build ✓ · lint ✓ · tsc ✓ · tests 54/54 ✓ (8 new: route red-team, anchors, placeholders, corrupt-storage migration). Verified in Chrome: no overflow at 390/899/1280px, Power Hour → Save & next → next prospect, bare-name batch blocked, personalised opener.

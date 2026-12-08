@@ -1,5 +1,6 @@
 import type { ProspectRecord, QueueState, Settings } from "./types";
 import { DEFAULT_SETTINGS, STATUSES } from "./types";
+import { DossierSchema } from "@/lib/schema";
 
 /**
  * Versioned localStorage persistence. Everything lives only in this browser.
@@ -72,6 +73,17 @@ export function migrateRecords(raw: unknown): ProspectRecord[] {
     .filter((r) => r && typeof r === "object" && typeof r.id === "string" && r.input && typeof r.input === "object")
     .map((r) => {
       const rec = r as unknown as ProspectRecord;
+      // A saved dossier that no longer matches the schema would crash the page: drop it and ask for a re-run.
+      if (rec.dossier && !DossierSchema.safeParse(rec.dossier).success) {
+        return {
+          ...rec,
+          dossier: null,
+          status: "Failed" as const,
+          error: { code: "client_error" as const, message: "This saved dossier couldn't be read (it was made by an older version). Research again to refresh it." },
+          calls: Array.isArray(rec.calls) ? rec.calls : [],
+          edits: {},
+        };
+      }
       return {
         ...rec,
         status: (STATUSES as readonly string[]).includes(rec.status) ? rec.status : "Queued",

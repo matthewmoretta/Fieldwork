@@ -3,7 +3,7 @@
 import { useId, useState, type KeyboardEvent } from "react";
 import { OUTCOMES, type DebriefResult, type Outcome } from "@/lib/schema";
 import type { ProspectRecord } from "@/lib/client/types";
-import { addCallLog, getState, isDemo, newId, useStore } from "@/lib/client/store";
+import { addCallLog, getState, isDemo, newId, nextProspectId, setActive, useStore } from "@/lib/client/store";
 import { debrief } from "@/lib/client/api";
 import { statusForOutcome } from "@/lib/debrief/templates";
 import { formatUkDateTime } from "@/lib/text";
@@ -64,7 +64,7 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
     }
   }
 
-  function save() {
+  function save(andNext = false) {
     if (!result) return;
     const status = statusForOutcome(outcome);
     const followUp =
@@ -75,6 +75,13 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
           : { kind: "reminder" as const, text: body };
     addCallLog(rec.id, { id: newId(), at: new Date().toISOString(), outcome, notes, crmNotes: crm, followUp, debriefSource: result.source }, status);
     setSaved(`Saved. Status set to ${status}.`);
+    if (andNext) {
+      const id = nextProspectId();
+      if (id && id !== rec.id) {
+        setActive(id);
+        window.scrollTo({ top: 0 });
+      }
+    }
   }
 
   function onKeyDown(e: KeyboardEvent) {
@@ -181,8 +188,11 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
               )}
               {followKind === "reminder" && <OutputBlock id={`${uid}-rem`} label="Next-attempt reminder" value={body} onChange={setBody} />}
               <div className="flex items-center gap-3">
-                <Button variant="primary" onClick={save}>
-                  Save to call log
+                <Button variant="primary" onClick={() => save(true)}>
+                  Save &amp; next prospect →
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => save(false)}>
+                  Save only
                 </Button>
                 <span role="status" className="text-[12px] text-accent-text">
                   {saved}

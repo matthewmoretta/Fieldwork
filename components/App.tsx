@@ -27,6 +27,7 @@ export function App() {
   const unlocked = useStore((s) => s.unlocked);
   const insecure = useStore((s) => s.insecureDefault);
   const theme = useStore((s) => s.settings.theme);
+  const storageFull = useStore((s) => s.storageFull);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [checking, setChecking] = useState(true);
 
@@ -105,6 +106,11 @@ export function App() {
       {insecure && (
         <div role="alert" className="border-b border-danger-line bg-danger-soft px-4 py-2 text-center text-[13px] font-medium text-danger">
           No passcode set, using demo1234: set APP_PASSCODE in Vercel
+        </div>
+      )}
+      {storageFull && (
+        <div role="alert" className="border-b border-warn-line bg-warn-soft px-4 py-2 text-center text-[13px] text-warn">
+          This browser&apos;s storage is full, so new changes aren&apos;t being saved. Export from History, then delete old dossiers.
         </div>
       )}
       {!unlocked ? (

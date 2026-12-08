@@ -22,26 +22,25 @@ export function Header({ onOpen }: { onOpen: (o: Overlay) => void }) {
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-hairline bg-paper/95 backdrop-blur supports-[backdrop-filter]:bg-paper/85">
-      <div className="mx-auto flex h-14 w-full max-w-[1520px] items-center gap-4 px-4 min-[900px]:px-6">
+    <header className="top-0 z-30 min-[900px]:sticky border-b border-hairline bg-paper/95 backdrop-blur supports-[backdrop-filter]:bg-paper/85">
+      <div className="mx-auto flex min-h-14 w-full max-w-[1520px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:py-0 min-[900px]:px-6">
         <div className="flex items-baseline gap-2">
           <span className="font-serif text-[22px] font-medium leading-none tracking-[-0.01em] text-ink">Fieldwork</span>
           <span className="hidden font-mono text-[10.5px] text-slate sm:inline">call dossiers</span>
         </div>
 
-        <div role="radiogroup" aria-label="Mode" className="ml-2 flex rounded-sm border border-hairline-strong bg-sheet p-0.5">
+        <div role="group" aria-label="Mode" className="flex rounded-sm border border-hairline-strong bg-sheet p-0.5 sm:ml-2">
           {MODES.map((m) => {
             const active = m === mode;
             return (
               <button
                 key={m}
-                role="radio"
-                aria-checked={active}
+                aria-pressed={active}
                 onClick={() => setMode(m)}
                 disabled={running && !active}
                 title={running && !active ? "Finish or pause the Power Hour first" : MODE_LABEL[m].sub}
                 className={cx(
-                  "flex h-7 items-center gap-2 rounded-xs px-2.5 text-[12.5px] font-medium transition-colors disabled:opacity-40",
+                  "flex h-7 items-center gap-2 whitespace-nowrap rounded-xs px-2.5 text-[12.5px] font-medium transition-colors disabled:opacity-40",
                   active ? "bg-accent text-accent-ink" : "text-slate hover:text-ink",
                 )}
               >
@@ -58,7 +57,7 @@ export function Header({ onOpen }: { onOpen: (o: Overlay) => void }) {
           </button>
         )}
 
-        <nav aria-label="Workspace" className="ml-auto flex items-center gap-0.5">
+        <nav aria-label="Workspace" className="-mx-2 flex w-full items-center gap-0.5 overflow-x-auto sm:mx-0 sm:ml-auto sm:w-auto">
           <Button variant="ghost" size="sm" onClick={() => onOpen("history")}>
             History
           </Button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { MAX_PASTE_CHARS, ProspectInputSchema, type Mode, type ProspectInputDraft } from "@/lib/schema";
+import { MAX_PASTE_CHARS, ProspectInputSchema, hasAnchor, type Mode, type ProspectInputDraft } from "@/lib/schema";
 import { addRecords, createRecord, getState, isDemo, setActive, useStore } from "@/lib/client/store";
 import { researchRecord } from "@/lib/client/runner";
 import { fixturesForMode } from "@/lib/fixtures/demo";
@@ -51,8 +51,7 @@ export function ProspectForm() {
       return;
     }
     const p = parsed.data;
-    const anchors = [p.roleCompany, p.university, p.gradYear, p.linkedinUrl, p.clue, p.pastedNotes].filter((x) => x && x.trim());
-    if (!anchors.length) {
+    if (!hasAnchor(p)) {
       setError("Add at least one anchor (role/company, university, LinkedIn or a clue) so Fieldwork never searches a bare name.");
       return;
     }
@@ -61,8 +60,11 @@ export function ProspectForm() {
     addRecords([rec]);
     setActive(rec.id);
     setBusy(true);
-    await researchRecord(rec.id, { retry: false });
-    setBusy(false);
+    try {
+      await researchRecord(rec.id, { retry: false });
+    } finally {
+      setBusy(false);
+    }
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLFormElement>) {

@@ -3,7 +3,7 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
 import { MAX_BATCH, parseBatch, rowToRoleCompany, type BatchRow } from "@/lib/csv";
 import { ProspectInputSchema } from "@/lib/schema";
-import { addRecords, createRecord, getState, setState, useStore } from "@/lib/client/store";
+import { addRecords, createRecord, getState, setState, updateRecord, useStore } from "@/lib/client/store";
 import { cancelRun, pauseRun, startRun } from "@/lib/client/runner";
 import { Button, Kbd, ModKey, cx, inputClass, textareaClass } from "./ui";
 
@@ -132,6 +132,17 @@ export function PowerHour() {
                 Cancel
               </Button>
             )}
+            {queue.state !== "running" && failed > 0 && (
+              <Button
+                size="sm"
+                onClick={() => {
+                  queued.filter((r) => r.status === "Failed").forEach((r) => updateRecord(r.id, { status: "Queued", error: null }));
+                  void startRun();
+                }}
+              >
+                Retry failed ({failed})
+              </Button>
+            )}
             {queue.state === "idle" && remaining === 0 && (
               <Button size="sm" variant="ghost" onClick={() => setState({ queue: { ids: [], state: "idle" } })}>
                 Clear queue
@@ -217,7 +228,7 @@ export function PowerHour() {
             </Button>
             <Button variant="primary" onClick={addAndRun} disabled={!rows.length || bare > 0}>
               Queue &amp; run {rows.length}
-              <span className="ml-1 flex items-center gap-0.5 opacity-80">
+              <span aria-hidden className="ml-1 flex items-center gap-0.5 opacity-80">
                 <Kbd className="!border-accent-ink/30 !text-accent-ink">
                   <ModKey />
                 </Kbd>

@@ -41,9 +41,12 @@ const buckets = new Map<string, Bucket>();
 let lastSweep = Date.now();
 
 export function clientIp(req: Request): string {
+  // Vercel sets x-real-ip itself, so prefer it: a client can't spoof it to dodge the limiter.
+  const real = req.headers.get("x-real-ip")?.trim();
+  if (real) return real;
   const fwd = req.headers.get("x-forwarded-for");
   if (fwd) return fwd.split(",")[0]!.trim();
-  return req.headers.get("x-real-ip") ?? "unknown";
+  return "unknown";
 }
 
 /**

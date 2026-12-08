@@ -176,9 +176,9 @@ export function ProspectForm() {
             "Tip: add your fund or campaign in Settings."
           )}
         </p>
-        <Button type="submit" variant="primary" disabled={busy} className="shrink-0">
+        <Button type="submit" variant="primary" disabled={busy} className="shrink-0" aria-keyshortcuts="Control+Enter Meta+Enter">
           {busy ? "Researching…" : "Build dossier"}
-          <span className="ml-1 flex items-center gap-0.5 opacity-80">
+          <span aria-hidden className="ml-1 flex items-center gap-0.5 opacity-80">
             <Kbd className="!border-accent-ink/30 !text-accent-ink">
               <ModKey />
             </Kbd>

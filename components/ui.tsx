@@ -34,9 +34,10 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
 
 /* ---------------------------------- Kbd ---------------------------------- */
 
-export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
+export function Kbd({ children, className, decorative }: { children: ReactNode; className?: string; decorative?: boolean }) {
   return (
     <kbd
+      aria-hidden={decorative || undefined}
       className={cx(
         "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-xs border border-hairline px-1 font-mono text-[10.5px] leading-none text-slate",
         className,
@@ -166,6 +167,8 @@ function useFocusTrap(open: boolean, onClose: () => void) {
         onCloseRef.current();
       }
       if (e.key === "Tab") {
+        // Keep Tab inside the innermost dialog (e.g. a confirm inside the History drawer).
+        e.stopPropagation();
         const els = focusables();
         if (!els.length) return;
         const firstEl = els[0]!;

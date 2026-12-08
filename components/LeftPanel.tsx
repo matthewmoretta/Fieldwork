@@ -45,7 +45,7 @@ export function LeftPanel() {
           >
             {label}
             {id === "single" && (
-              <span className="hidden items-center gap-0.5 xl:flex">
+              <span aria-hidden className="hidden items-center gap-0.5 xl:flex">
                 <Kbd>
                   <ModKey />
                 </Kbd>

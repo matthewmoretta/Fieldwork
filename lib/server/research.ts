@@ -135,7 +135,8 @@ async function tightenSdr(deps: ResearchDeps, out: SdrModelOutput): Promise<{ ou
     const next = { ...out.scripts };
     if (emailOver && typeof json?.coldEmail === "string" && json.coldEmail.trim()) next.coldEmail = json.coldEmail.trim();
     if (noteOver && typeof json?.linkedinNote === "string" && json.linkedinNote.trim()) next.linkedinNote = json.linkedinNote.trim();
-    return { out: { ...out, scripts: next }, regenerated: true };
+    const changed = next.coldEmail !== out.scripts.coldEmail || next.linkedinNote !== out.scripts.linkedinNote;
+    return { out: { ...out, scripts: next }, regenerated: changed };
   } catch {
     return { out, regenerated: false };
   }

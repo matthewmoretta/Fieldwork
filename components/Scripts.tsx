@@ -147,7 +147,14 @@ export function Scripts({ rec, d }: { rec: ProspectRecord; d: Dossier }) {
             <ScriptBlock key={i} rec={rec} field={`rapport${i}`} label={`Rapport question ${i + 1}`} original={p(q)} rows={2} />
           ))}
           <div className="lg:col-span-2">
-            <ScriptBlock rec={rec} field="transitionToAsk" label="Transition to the ask" original={p(d.scripts.transitionToAsk)} rows={3} hint="Then pause, and let them answer." />
+            <ScriptBlock
+              rec={rec}
+              field="transitionToAsk"
+              label="Transition to the ask"
+              original={p(d.scripts.transitionToAsk)}
+              rows={3}
+              hint={`Then pause and let them answer. Your suggested ask (don't read out): ${d.landmines.askSuggestion.replace(/\s*Suggestion for the caller only, not to be read out\.?/i, "")}`}
+            />
           </div>
         </div>
       ) : (

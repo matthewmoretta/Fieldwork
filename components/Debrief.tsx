@@ -35,7 +35,9 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
     setBusy(true);
     setSaved(null);
     const d = rec.dossier;
-    const { result: r, warning: w } = await debrief({
+    let out: Awaited<ReturnType<typeof debrief>>;
+    try {
+      out = await debrief({
       mode: rec.mode,
       outcome,
       notes,
@@ -48,7 +50,10 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
       },
       callerName: getState().settings.callerName,
     });
-    setBusy(false);
+    } finally {
+      setBusy(false);
+    }
+    const { result: r, warning: w } = out;
     setResult(r);
     setWarning(w ?? null);
     setCrm(r.crmNotes);
@@ -138,9 +143,9 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
             />
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="primary" onClick={() => void format()} disabled={busy}>
+            <Button variant="primary" onClick={() => void format()} disabled={busy} aria-keyshortcuts="Control+Enter Meta+Enter">
               {busy ? "Formatting…" : "Format Notes"}
-              <span className="ml-1 flex items-center gap-0.5 opacity-80">
+              <span aria-hidden className="ml-1 flex items-center gap-0.5 opacity-80">
                 <Kbd className="!border-accent-ink/30 !text-accent-ink">
                   <ModKey />
                 </Kbd>

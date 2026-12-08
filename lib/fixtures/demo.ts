@@ -126,11 +126,11 @@ const isla: Fixture = {
       },
       {
         label: "Things are tight right now",
-        pivot: "Completely understand, and thank you for being honest with me; that's absolutely fine. Would you like us to keep you updated on alumni events instead, with no ask attached?",
+        pivot: "Completely understand, and thank you for being honest with me. That's absolutely fine. Would you like us to keep you posted about alumni events instead, with no ask attached? …",
       },
       {
         label: "Didn't enjoy my time at uni",
-        pivot: "I'm really sorry to hear that, and thank you for telling me. If you're willing, I'd love to pass on what would have made it better; it genuinely goes back to the student experience team.",
+        pivot: "I'm really sorry to hear that, and thank you for telling me. If you're willing, I'd love to pass on what would have made it better. It genuinely goes back to the student experience team.",
       },
       {
         label: "Send something in the post",
@@ -236,7 +236,7 @@ const marcus: Fixture = {
         "How did Economics at Ashworth shape where you ended up? I'm always curious what people did with it.",
       ],
       transitionToAsk:
-        "It's been great hearing that. Part of why I'm calling is the Ashworth Fund, which supports hardship bursaries and student wellbeing; demand has gone up a lot this year. Alumni from your era have been incredibly generous, and I wondered if you'd consider supporting it this year?",
+        "It's been great hearing that. Part of why I'm calling is the Ashworth Fund, which supports hardship bursaries and student wellbeing. Demand's gone up a lot this year. Alumni from your year have been really generous, and I wondered if you'd consider supporting it too? …",
     },
     objections: [
       {
@@ -245,7 +245,7 @@ const marcus: Fixture = {
       },
       {
         label: "Things are tight right now",
-        pivot: "Thank you for being so open, and please don't worry at all; I completely understand. I'll make a note not to ask this year, and we'd still love to see you at an alumni concert if that appeals.",
+        pivot: "Thank you for being so open, and please don't worry at all. I completely understand. I'll make a note not to ask this year, and we'd still love to see you at an alumni concert if that appeals.",
       },
       {
         label: "Didn't enjoy my time at uni",
@@ -361,11 +361,11 @@ const priya: Fixture = {
     objections: [
       {
         label: "Just send me an email",
-        pivot: "Happy to. So it's actually useful and not another brochure, is the bigger worry right now alert noise or post-mortem follow-through?",
+        pivot: "Happy to. So it's actually useful and not another brochure, what's the bigger headache right now: alert noise, or post-mortems that never get followed up? …",
       },
       {
         label: "We already use a competitor",
-        pivot: "Makes sense; most teams your size have something in place. Out of curiosity, is it handling the new-joiner side of on-call well, or is that still on your Staff SRE hire's list?",
+        pivot: "Makes sense, most teams your size have something in place. Out of interest, is it coping with all the new joiners on call, or is that still on your Staff SRE hire's list? …",
       },
       {
         label: "No budget right now",

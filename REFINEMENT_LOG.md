@@ -47,3 +47,39 @@ Three-agent loop. **A** = Cold Caller (UX and copy realism), **B** = Red Team (e
 - Defaulting the debrief outcome to "No Answer": guessing wrong is worse than one click.
 
 **Gate:** build ✓ · lint ✓ · tsc ✓ · tests 54/54 ✓ (8 new: route red-team, anchors, placeholders, corrupt-storage migration). Verified in Chrome: no overflow at 390/899/1280px, Power Hour → Save & next → next prospect, bare-name batch blocked, personalised opener.
+
+---
+
+## Cycle 2 · 09/12/2026
+
+### A · Cold Caller: friction log
+1. Read aloud, several pivots and both voicemail templates had **semicolons**, which you can't say. "Makes sense; most teams…" reads fine but stumbles on the phone. Marcus's transition to the ask had one too.
+2. "If easier, call me back" is clunky. "Nothing urgent: I was hoping…" is written, not spoken.
+3. **The email templates pasted your first rough note into the prospect's email** ("…your time at Ashworth, especially happy to give £20/month"). Any real note reads badly there.
+4. At the moment of the ask, the suggested ask size is a long scroll away in the Landmines card, so you have to look up mid-sentence.
+5. When Power Hour prospects fail (no key, timeout), you have to re-add them by hand to retry.
+
+### B · Red Team: bug list
+1. The rate limiter keyed on the first `x-forwarded-for` entry, which a client can set, so rotating it would dodge the wrong-passcode limit. Vercel's `x-real-ip` can't be spoofed there.
+2. The debrief "Formatting…" state had no `finally`, so an unexpected throw would leave it stuck.
+3. A dialog inside the History drawer (Clear all data) didn't stop its Tab presses bubbling up, so the drawer's focus trap fought it.
+4. Screen readers heard "Build dossier Control return" because the keyboard hints inside buttons weren't hidden from them. There was no `aria-keyshortcuts`.
+5. The cold-email "Regenerated once" note showed even when the tighten call returned nothing usable.
+6. The Anthropic error mapping (invalid key, no credit, model not found, 429, 529, timeout, key redaction) had no tests.
+7. Hook rank numerals (very low-contrast hairline grey) were read out as stray digits; the ordered list already conveys rank.
+
+### C · Overseer: decisions
+**Approved and built**
+- A1, A2: spoken lines rewritten (no semicolons, contractions, "…" pause cues); the voicemail scripts now sound spoken. A test enforces "no semicolons in spoken copy" across all fixtures and voicemail templates.
+- A3: templates no longer echo raw notes into emails; the notes still go into the CRM record, where they belong.
+- A4: under **Transition to the ask**, one hint line: "Then pause and let them answer. Your suggested ask (don't read out): £25–£40 a month…". It reuses the existing hint slot, so nothing new is on screen.
+- A5: a **Retry failed (n)** button, shown only when something failed and the run isn't going.
+- B1: `x-real-ip` first. B2: `try/finally`. B3: inner-dialog Tab `stopPropagation`. B4: hint `<kbd>`s are `aria-hidden`, and buttons carry `aria-keyshortcuts`. B5: "regenerated" is only claimed if the text changed. B7: rank numerals `aria-hidden`.
+- B6: 5 new tests (error mapping and key redaction, IP preference, spoken-copy and banned-phrase checks across every outcome and mode).
+
+**Vetoed**
+- Replacing `window.confirm` for per-item delete with a custom dialog: more UI and code for the same safety.
+- Upstash / Vercel KV rate limiting: a new dependency and service; in-memory is adequate for a passcode-gated single-user tool.
+- A "rehearse mode" that reads scripts aloud with text-to-speech: scope creep.
+
+**Gate:** build ✓ · lint ✓ · tsc ✓ · tests 59/59 ✓. Verified in Chrome: the ask hint renders under the transition; with Demo off and no key, Power Hour fails cleanly ("2 of 2 done, 2 failed") and shows Retry failed; no page errors.

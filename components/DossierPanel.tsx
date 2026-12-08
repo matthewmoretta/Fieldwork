@@ -51,8 +51,9 @@ export function DossierPanel() {
                 if (id) setActive(id);
               }}
               disabled={!hasNext}
+              aria-keyshortcuts="ArrowRight"
             >
-              Next prospect → <Kbd>→</Kbd>
+              Next prospect → <Kbd decorative>→</Kbd>
             </Button>
           </div>
         )}
@@ -301,7 +302,7 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
               <ol className="flex flex-col divide-y divide-hairline">
                 {d.hooks.map((h) => (
                   <li key={h.rank} className="flex gap-4 py-3.5 first:pt-0 last:pb-0">
-                    <span className="font-serif text-[28px] leading-none text-hairline-strong tabular">{h.rank}</span>
+                    <span aria-hidden className="font-serif text-[28px] leading-none text-hairline-strong tabular">{h.rank}</span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone={h.type === "Business Trigger" ? "neutral" : "accent"}>{h.type}</Badge>

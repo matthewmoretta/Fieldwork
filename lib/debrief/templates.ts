@@ -74,8 +74,8 @@ export function templateDebrief(input: DebriefRequestDraft, now: Date = new Date
       kind: "voicemail",
       script:
         mode === "telethon"
-          ? `Hi ${first}, it's ${caller}, a current student calling from ${org}. Nothing urgent: I was hoping to hear a bit about your time here and share what's happening on campus. I'll try you again another day. Thanks, and have a good evening.`
-          : `Hi ${first}, it's ${caller}. I'm calling about something specific to ${org}; I'll drop you a short email so you can decide if it's worth ten minutes. If easier, call me back on [your number]. Thanks.`,
+          ? `Hi ${first}, it's ${caller}, a current student calling from ${org}. Nothing urgent, I was just hoping to hear a bit about your time here and share what's going on on campus. I'll try you again another evening. Thanks, and have a good night.`
+          : `Hi ${first}, it's ${caller}. I'm ringing about something specific to ${org}. I'll drop you a short email so you can decide if it's worth ten minutes, or you can call me back on [your number]. Thanks.`,
       reminder: `Try again on ${nextAttempt}, at a different time of day.`,
     };
   } else if (outcome === "No Answer") {
@@ -89,12 +89,12 @@ export function templateDebrief(input: DebriefRequestDraft, now: Date = new Date
         ? {
             kind: "email",
             subject: `Thank you from ${org}`,
-            body: `Dear ${first},\n\nThank you for taking the time to talk with me this evening. It was lovely to hear about your time at ${org}${bullets[0] ? `, especially ${lowerFirst(stripStop(bullets[0]))}` : ""}.\n\nYour support makes a real difference to current students. If you chose to make a gift, you'll receive a separate confirmation, and you can change or cancel it at any time by replying to this email.\n\nWith thanks,\n${caller}\nStudent caller, ${org}`,
+            body: `Dear ${first},\n\nThank you for taking the time to talk with me this evening. It was lovely to hear about your time at ${org}.\n\nYour support makes a real difference to current students. If you chose to make a gift, you'll receive a separate confirmation, and you can change or cancel it at any time by replying to this email.\n\nWith thanks,\n${caller}\nStudent caller, ${org}`,
           }
         : {
             kind: "email",
             subject: `Our call: next steps`,
-            body: `Hi ${first},\n\nThanks for the time today.${bullets[0] ? ` You mentioned ${lowerFirst(stripStop(bullets[0]))}.` : ""} As agreed, I've sent a calendar invite; if the time doesn't work, reply with one that does.\n\nI'll bring a short agenda so we keep it to the point.\n\nBest,\n${caller}`,
+            body: `Hi ${first},\n\nThanks for the time today. As agreed, I've sent a calendar invite. If the time doesn't work, just reply with one that does.\n\nI'll bring a short agenda so we keep it to the point.\n\nBest,\n${caller}`,
           };
   } else {
     followUp =
@@ -107,7 +107,7 @@ export function templateDebrief(input: DebriefRequestDraft, now: Date = new Date
         : {
             kind: "email",
             subject: `Thanks for the straight answer`,
-            body: `Hi ${first},\n\nThanks for being direct on the phone today. I won't fill your inbox.\n\nIf priorities change later this year, I'm happy to pick it up again; otherwise, all the best with ${org}.\n\nBest,\n${caller}`,
+            body: `Hi ${first},\n\nThanks for being direct on the phone today. I won't fill your inbox.\n\nIf priorities change later this year, I'm happy to pick it up again. Otherwise, all the best with ${org}.\n\nBest,\n${caller}`,
           };
   }
 
@@ -118,12 +118,6 @@ export function templateDebrief(input: DebriefRequestDraft, now: Date = new Date
   return { crmNotes, followUp, source: "template", bannedPhrases: scanFields(fields) };
 }
 
-function stripStop(s: string) {
-  return s.replace(/[.!?]+$/, "");
-}
-function lowerFirst(s: string) {
-  return s.charAt(0).toLowerCase() + s.slice(1);
-}
 
 export function statusForOutcome(outcome: Outcome): "Booked" | "Called" {
   return outcome === "Connected – Positive" ? "Booked" : "Called";

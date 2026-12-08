@@ -1,0 +1,127 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { checkStatus, fetchConfig } from "@/lib/client/api";
+import { getState, hydrate, nextProspectId, setActive, setState, unlock, useStore } from "@/lib/client/store";
+import { startRun } from "@/lib/client/runner";
+import { LockScreen } from "./LockScreen";
+import { Header } from "./Header";
+import { LeftPanel } from "./LeftPanel";
+import { DossierPanel } from "./DossierPanel";
+import { SettingsModal } from "./SettingsModal";
+import { HistoryDrawer } from "./HistoryDrawer";
+import { AboutDrawer } from "./AboutDrawer";
+import { ShortcutsOverlay } from "./ShortcutsOverlay";
+
+export type Overlay = null | "settings" | "history" | "about" | "shortcuts";
+
+function isTyping(target: EventTarget | null) {
+  const el = target as HTMLElement | null;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+}
+
+export function App() {
+  const hydrated = useStore((s) => s.hydrated);
+  const unlocked = useStore((s) => s.unlocked);
+  const insecure = useStore((s) => s.insecureDefault);
+  const theme = useStore((s) => s.settings.theme);
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [checking, setChecking] = useState(true);
+
+  // Load saved data, check the production-passcode warning, and re-use this tab's passcode if there is one.
+  useEffect(() => {
+    hydrate();
+    fetchConfig().then((c) => setState({ insecureDefault: c.insecureDefaultInProduction }));
+    const saved = getState().passcode;
+    if (!saved) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off after hydration
+      setChecking(false);
+      return;
+    }
+    checkStatus(saved).then((r) => {
+      if (r.ok) unlock(saved, r.value);
+      setChecking(false);
+    });
+  }, []);
+
+  // Apply the saved theme, or follow the system until one is chosen.
+  useEffect(() => {
+    if (!hydrated) return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => document.documentElement.setAttribute("data-theme", theme ?? (mq.matches ? "dark" : "light"));
+    apply();
+    if (theme) return;
+    mq.addEventListener("change", apply);
+    return () => mq.removeEventListener("change", apply);
+  }, [theme, hydrated]);
+
+  // Resume an interrupted Power Hour once the app is unlocked.
+  useEffect(() => {
+    if (unlocked && getState().resumedRun && getState().queue.state !== "idle") void startRun();
+  }, [unlocked]);
+
+  const onKey = useCallback(
+    (e: KeyboardEvent) => {
+      if (!getState().unlocked) return;
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setOverlay(null);
+        window.dispatchEvent(new CustomEvent("fw:focus-name"));
+        return;
+      }
+      if (overlay || mod || e.altKey) return;
+      if (isTyping(e.target)) return;
+      if (e.key === "?") {
+        e.preventDefault();
+        setOverlay("shortcuts");
+      } else if (e.key === "ArrowRight") {
+        const id = nextProspectId();
+        if (id) {
+          e.preventDefault();
+          setActive(id);
+        }
+      } else if (/^[1-4]$/.test(e.key)) {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent("fw:objection", { detail: Number(e.key) - 1 }));
+      }
+    },
+    [overlay],
+  );
+
+  useEffect(() => {
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onKey]);
+
+  if (!hydrated || checking) {
+    return <div className="min-h-screen bg-paper" aria-busy="true" />;
+  }
+
+  return (
+    <>
+      {insecure && (
+        <div role="alert" className="border-b border-danger-line bg-danger-soft px-4 py-2 text-center text-[13px] font-medium text-danger">
+          No passcode set, using demo1234: set APP_PASSCODE in Vercel
+        </div>
+      )}
+      {!unlocked ? (
+        <LockScreen />
+      ) : (
+        <div className="flex min-h-screen flex-col">
+          <Header onOpen={setOverlay} />
+          <main className="mx-auto grid w-full max-w-[1520px] flex-1 grid-cols-1 min-[900px]:grid-cols-[minmax(340px,400px)_1fr]">
+            <LeftPanel />
+            <DossierPanel />
+          </main>
+          <SettingsModal open={overlay === "settings"} onClose={() => setOverlay(null)} />
+          <HistoryDrawer open={overlay === "history"} onClose={() => setOverlay(null)} />
+          <AboutDrawer open={overlay === "about"} onClose={() => setOverlay(null)} />
+          <ShortcutsOverlay open={overlay === "shortcuts"} onClose={() => setOverlay(null)} />
+        </div>
+      )}
+    </>
+  );
+}

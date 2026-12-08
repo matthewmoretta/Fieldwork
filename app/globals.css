@@ -1,0 +1,154 @@
+@import "tailwindcss";
+
+/*
+ * Fieldwork design tokens.
+ * Editorial dossier: warm paper, white sheets, charcoal ink, hairlines,
+ * one Oxford Racing Green accent used only for primary actions and active states.
+ */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --paper: #f8f7f4;
+  --sheet: #ffffff;
+  --ink: #141413;
+  --slate: #5c5c58;
+  --hairline: #e2e0d8;
+  --hairline-strong: #cfccc1;
+  --accent: #1b4332;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efe9;
+  --accent-text: #1b4332;
+  --warn: #8a4b00;
+  --warn-soft: #fbf1e2;
+  --warn-line: #e8cfa6;
+  --danger: #a1221b;
+  --danger-soft: #fbeceb;
+  --danger-line: #eec3c0;
+  --sunk: #f1efea;
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --paper: #121211;
+  --sheet: #1a1a18;
+  --ink: #edebe6;
+  --slate: #9a988f;
+  --hairline: #2c2b28;
+  --hairline-strong: #3d3c38;
+  --accent: #52b788;
+  --accent-ink: #0d1f16;
+  --accent-soft: #1c2b23;
+  --accent-text: #6fca9f;
+  --warn: #e7b46a;
+  --warn-soft: #2a2117;
+  --warn-line: #4d3c22;
+  --danger: #f08a82;
+  --danger-soft: #2c1716;
+  --danger-line: #55302d;
+  --sunk: #161615;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-sheet: var(--sheet);
+  --color-ink: var(--ink);
+  --color-slate: var(--slate);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-text: var(--accent-text);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-warn-line: var(--warn-line);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-line: var(--danger-line);
+  --color-sunk: var(--sunk);
+
+  --font-serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+}
+
+html,
+body {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* One focus style everywhere: a crisp accent ring. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+/* Hairline scrollbars to match the paper look. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline-strong) transparent;
+}
+
+/* Small-caps section labels, FT-style. */
+.label-caps {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--slate);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Textareas that grow with their content (supported browsers). */
+.autogrow {
+  field-sizing: content;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes fw-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.fw-pulse {
+  animation: fw-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes fw-in {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+.fw-in {
+  animation: fw-in 180ms ease-out both;
+}

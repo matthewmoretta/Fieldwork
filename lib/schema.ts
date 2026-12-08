@@ -1,0 +1,294 @@
+import { z } from "zod";
+
+/**
+ * Shared schemas. Everything that crosses the network (request bodies, model
+ * output, API responses) is validated with these.
+ */
+
+export const MODES = ["telethon", "sdr"] as const;
+export const ModeSchema = z.enum(MODES);
+export type Mode = z.infer<typeof ModeSchema>;
+
+export const MAX_PASTE_CHARS = 30_000;
+export const COLD_EMAIL_WORD_LIMIT = 75;
+export const LINKEDIN_NOTE_CHAR_LIMIT = 200;
+
+const short = (max: number) => z.string().trim().max(max);
+
+/* ------------------------------------------------------------------ */
+/* Prospect input                                                      */
+/* ------------------------------------------------------------------ */
+
+export const ProspectInputSchema = z.object({
+  mode: ModeSchema,
+  fullName: short(120).min(2, "Please enter the prospect's full name."),
+  roleCompany: short(200).default(""),
+  university: short(160).optional().default(""),
+  gradYear: short(10).optional().default(""),
+  subject: short(160).optional().default(""),
+  linkedinUrl: short(300).optional().default(""),
+  phone: short(40).optional().default(""),
+  email: short(160).optional().default(""),
+  clue: short(300).optional().default(""),
+  // Not capped by zod: the server truncates over-long pastes and says so.
+  pastedNotes: z.string().max(500_000).optional().default(""),
+});
+export type ProspectInput = z.infer<typeof ProspectInputSchema>;
+export type ProspectInputDraft = z.input<typeof ProspectInputSchema>;
+
+/* ------------------------------------------------------------------ */
+/* What the model must return                                          */
+/* ------------------------------------------------------------------ */
+
+export const CONFIDENCE = ["High", "Medium", "Low"] as const;
+export const ConfidenceSchema = z.enum(CONFIDENCE);
+export type Confidence = z.infer<typeof ConfidenceSchema>;
+
+const nullableUrl = z
+  .string()
+  .nullish()
+  .transform((v) => (v && v.trim() ? v.trim() : null));
+
+const nullableDate = z
+  .string()
+  .nullish()
+  .transform((v) => (v && v.trim() ? v.trim() : null));
+
+export const HookSchema = z.object({
+  type: z.enum(["Business Trigger", "Human Hook"]),
+  headline: z.string().min(1),
+  detail: z.string().min(1),
+  sourceUrl: nullableUrl,
+  sourceTitle: z.string().nullish().transform((v) => v ?? null),
+  sourceDate: nullableDate,
+});
+
+export const FactSchema = z.object({
+  fact: z.string().min(1),
+  sourceUrl: z.string().min(1),
+  sourceDate: nullableDate,
+});
+
+export const InferenceSchema = z.object({
+  inference: z.string().min(1),
+  basis: z.string().min(1),
+});
+
+export const ObjectionSchema = z.object({
+  label: z.string().min(1),
+  pivot: z.string().min(1),
+});
+
+export const TelethonScriptsSchema = z.object({
+  opener: z.string().min(1),
+  rapportQuestions: z.array(z.string().min(1)).min(2).max(3),
+  transitionToAsk: z.string().min(1),
+});
+
+export const SdrScriptsSchema = z.object({
+  coldEmailSubject: z.string().min(1),
+  coldEmail: z.string().min(1),
+  callOpener: z.string().min(1),
+  linkedinNote: z.string().min(1),
+});
+
+const ModelBase = z.object({
+  name: z.string().min(1),
+  currentRole: z.string().default(""),
+  company: z.string().default(""),
+  careerStage: z.string().min(1),
+  identityConfidence: ConfidenceSchema,
+  identityReason: z.string().min(1),
+  snapshot: z.string().min(1),
+  hooks: z.array(HookSchema).min(1).max(5),
+  verifiedFacts: z.array(FactSchema).max(12).default([]),
+  inferences: z.array(InferenceSchema).max(12).default([]),
+  landmines: z.object({
+    sensitivities: z.array(z.string()).max(8).default([]),
+    toneAdvice: z.string().min(1),
+    askSuggestion: z.string().min(1),
+  }),
+  objections: z.array(ObjectionSchema).min(4).max(6),
+});
+
+export const TelethonModelOutputSchema = ModelBase.extend({
+  scripts: TelethonScriptsSchema,
+});
+export const SdrModelOutputSchema = ModelBase.extend({
+  scripts: SdrScriptsSchema,
+});
+
+export type TelethonModelOutput = z.infer<typeof TelethonModelOutputSchema>;
+export type SdrModelOutput = z.infer<typeof SdrModelOutputSchema>;
+export type ModelOutput = TelethonModelOutput | SdrModelOutput;
+
+export function modelOutputSchemaFor(mode: Mode) {
+  return mode === "telethon" ? TelethonModelOutputSchema : SdrModelOutputSchema;
+}
+
+/* ------------------------------------------------------------------ */
+/* The dossier the UI renders (model output + server checks)          */
+/* ------------------------------------------------------------------ */
+
+export const SourceSchema = z.object({
+  url: z.string(),
+  title: z.string().nullable(),
+  pageAge: z.string().nullable(),
+});
+export type Source = z.infer<typeof SourceSchema>;
+
+export const BannedHitSchema = z.object({
+  field: z.string(),
+  phrase: z.string(),
+});
+export type BannedHit = z.infer<typeof BannedHitSchema>;
+
+export const DossierHookSchema = HookSchema.extend({
+  rank: z.number().int(),
+  sourceVerified: z.boolean(),
+  stale: z.boolean(),
+});
+export type DossierHook = z.infer<typeof DossierHookSchema>;
+
+export const DossierMetaSchema = z.object({
+  mode: ModeSchema,
+  generatedAt: z.string(),
+  model: z.string(),
+  demo: z.boolean(),
+  sources: z.array(SourceSchema),
+  searchCount: z.number().int(),
+  bannedPhrases: z.array(BannedHitSchema),
+  truncatedInput: z
+    .object({ originalChars: z.number().int(), keptChars: z.number().int() })
+    .nullable(),
+  downgradedFacts: z.number().int(),
+  strippedHookLinks: z.number().int(),
+  repaired: z.boolean(),
+  emailRegenerated: z.boolean(),
+  notes: z.array(z.string()),
+});
+export type DossierMeta = z.infer<typeof DossierMetaSchema>;
+
+const DossierBase = ModelBase.extend({
+  hooks: z.array(DossierHookSchema),
+  verifiedFacts: z.array(FactSchema),
+  meta: DossierMetaSchema,
+});
+
+export const DossierSchema = z.discriminatedUnion("mode", [
+  DossierBase.extend({ mode: z.literal("telethon"), scripts: TelethonScriptsSchema }),
+  DossierBase.extend({ mode: z.literal("sdr"), scripts: SdrScriptsSchema }),
+]);
+export type Dossier = z.infer<typeof DossierSchema>;
+export type TelethonDossier = Extract<Dossier, { mode: "telethon" }>;
+export type SdrDossier = Extract<Dossier, { mode: "sdr" }>;
+
+/* ------------------------------------------------------------------ */
+/* API contracts                                                       */
+/* ------------------------------------------------------------------ */
+
+export const CallerContextSchema = z.object({
+  callerName: short(80).optional().default(""),
+  /** SDR: what you sell, in one line. Telethon: the fund or campaign you're calling for. */
+  offering: short(400).optional().default(""),
+});
+export type CallerContext = z.infer<typeof CallerContextSchema>;
+
+export const ResearchRequestSchema = z.object({
+  prospect: ProspectInputSchema,
+  context: CallerContextSchema.optional().default({ callerName: "", offering: "" }),
+});
+
+export const ERROR_CODES = [
+  "unauthorised",
+  "rate_limited",
+  "bad_request",
+  "no_api_key",
+  "invalid_key",
+  "no_credit",
+  "model_not_found",
+  "permission_denied",
+  "anthropic_rate_limited",
+  "overloaded",
+  "timeout",
+  "refusal",
+  "parse_failed",
+  "upstream_error",
+] as const;
+export type ErrorCode = (typeof ERROR_CODES)[number];
+
+export const ApiErrorSchema = z.object({
+  ok: z.literal(false),
+  error: z.object({
+    code: z.enum(ERROR_CODES),
+    message: z.string(),
+    retryable: z.boolean(),
+  }),
+});
+export type ApiError = z.infer<typeof ApiErrorSchema>;
+
+export const ResearchResponseSchema = z.union([
+  z.object({ ok: z.literal(true), dossier: DossierSchema }),
+  ApiErrorSchema,
+]);
+export type ResearchResponse = z.infer<typeof ResearchResponseSchema>;
+
+/* Debrief */
+
+export const OUTCOMES = [
+  "Connected – Positive",
+  "Connected – Knockback",
+  "Voicemail",
+  "No Answer",
+] as const;
+export const OutcomeSchema = z.enum(OUTCOMES);
+export type Outcome = z.infer<typeof OutcomeSchema>;
+
+export const DebriefRequestSchema = z.object({
+  mode: ModeSchema,
+  outcome: OutcomeSchema,
+  notes: z.string().max(6_000).default(""),
+  prospect: z.object({
+    name: short(120),
+    role: short(200).default(""),
+    company: short(200).default(""),
+    university: short(160).optional().default(""),
+    gradYear: short(10).optional().default(""),
+  }),
+  callerName: short(80).optional().default(""),
+});
+export type DebriefRequest = z.infer<typeof DebriefRequestSchema>;
+export type DebriefRequestDraft = z.input<typeof DebriefRequestSchema>;
+
+export const FollowUpSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("email"), subject: z.string().min(1), body: z.string().min(1) }),
+  z.object({ kind: z.literal("voicemail"), script: z.string().min(1), reminder: z.string().min(1) }),
+  z.object({ kind: z.literal("reminder"), text: z.string().min(1) }),
+]);
+export type FollowUp = z.infer<typeof FollowUpSchema>;
+
+export const DebriefResultSchema = z.object({
+  crmNotes: z.string().min(1),
+  followUp: FollowUpSchema,
+  source: z.enum(["ai", "template"]),
+  bannedPhrases: z.array(BannedHitSchema).default([]),
+});
+export type DebriefResult = z.infer<typeof DebriefResultSchema>;
+
+export const DebriefResponseSchema = z.union([
+  z.object({ ok: z.literal(true), debrief: DebriefResultSchema }),
+  ApiErrorSchema,
+]);
+
+/* Status / key test */
+
+export const StatusResponseSchema = z.object({
+  ok: z.literal(true),
+  hasServerKey: z.boolean(),
+  serverModel: z.string(),
+});
+
+export const TestKeyResponseSchema = z.union([
+  z.object({ ok: z.literal(true), model: z.string(), message: z.string() }),
+  ApiErrorSchema,
+]);

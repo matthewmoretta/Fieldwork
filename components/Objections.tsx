@@ -71,8 +71,8 @@ export function Objections({ d }: { d: Dossier }) {
           )}
         </div>
         {d.mode === "telethon" && (
-          <p className="mt-3 flex items-start gap-2 border-t border-hairline pt-3 text-[12px] leading-relaxed text-slate">
-            <span className="font-semibold text-ink">Respect the no.</span>
+          <p className="mt-3 border-t border-hairline pt-3 text-[12px] leading-relaxed text-slate">
+            <span className="mr-1.5 font-semibold text-ink">Respect the no.</span>
             If someone says no clearly, or mentions hardship, thank them warmly and close. Don’t push or re-ask (Fundraising Regulator, Code of Fundraising Practice).
           </p>
         )}

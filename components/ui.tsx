@@ -129,9 +129,9 @@ export function Field({
 }) {
   return (
     <div className={cx("flex flex-col gap-1", className)}>
-      <label htmlFor={htmlFor} className="flex items-baseline justify-between text-[12px] font-medium text-ink">
-        <span>{label}</span>
-        {hint && <span className="font-mono text-[10.5px] font-normal text-slate">{hint}</span>}
+      <label htmlFor={htmlFor} className="flex items-baseline justify-between gap-3 text-[12px] font-medium text-ink">
+        <span className="min-w-0">{label}</span>
+        {hint && <span className="shrink-0 whitespace-nowrap font-mono text-[10.5px] font-normal text-slate">{hint}</span>}
       </label>
       {children}
     </div>

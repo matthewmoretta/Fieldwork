@@ -1,0 +1,124 @@
+[
+  {
+    "id": "msg_p1",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "stop_reason": "pause_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 5000,
+      "output_tokens": 100
+    },
+    "content": [
+      {
+        "type": "text",
+        "text": "I'll search for Priya with her company and role as anchors.",
+        "citations": null
+      },
+      {
+        "type": "server_tool_use",
+        "id": "srvtoolu_01",
+        "name": "web_search",
+        "input": {
+          "query": "\"Priya Natarajan-Hale\" \"Halden Analytics\" VP Engineering"
+        },
+        "caller": {
+          "type": "direct"
+        }
+      },
+      {
+        "type": "web_search_tool_result",
+        "tool_use_id": "srvtoolu_01",
+        "caller": {
+          "type": "direct"
+        },
+        "content": [
+          {
+            "type": "web_search_result",
+            "url": "https://halden-analytics.example/blog/series-b",
+            "title": "Halden Analytics raises £28m Series B",
+            "page_age": "September 17, 2026",
+            "encrypted_content": "EncA"
+          },
+          {
+            "type": "web_search_result",
+            "url": "https://manchester-tech-weekly.example/halden-outage",
+            "title": "Halden restores service",
+            "page_age": "October 8, 2026",
+            "encrypted_content": "EncB"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "msg_p2",
+    "type": "message",
+    "role": "assistant",
+    "model": "claude-sonnet-5-5",
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "usage": {
+      "input_tokens": 7000,
+      "output_tokens": 1400
+    },
+    "content": [
+      {
+        "type": "server_tool_use",
+        "id": "srvtoolu_02",
+        "name": "web_search",
+        "input": {
+          "query": "\"Priya Natarajan-Hale\" NorthDevOps on-call talk Manchester"
+        },
+        "caller": {
+          "type": "direct"
+        }
+      },
+      {
+        "type": "web_search_tool_result",
+        "tool_use_id": "srvtoolu_02",
+        "caller": {
+          "type": "direct"
+        },
+        "content": [
+          {
+            "type": "web_search_result",
+            "url": "https://northdevops.example/2026/talks/on-call-without-burnout",
+            "title": "On-call without burnout | NorthDevOps 2026",
+            "page_age": "May 21, 2026",
+            "encrypted_content": "EncC"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": "Here is the dossier.\n```json\n",
+        "citations": null
+      },
+      {
+        "type": "text",
+        "text": "{\n  \"name\": \"Priya Natarajan-Hale\",\n  \"currentRole\": \"VP Engineering\",\n  \"company\": \"Halden Analytics\",\n  \"careerStage\": \"Senior engineering leader\",\n  \"identityConfidence\": \"High\",\n  \"identityReason\": \"Pasted profile and Series B post both name her as VP Engineering in Manchester.\",\n  \"snapshot\": \"Priya runs engineering at Halden Analytics, which raised a Series B in September. Ex-SRE who talks a",
+        "citations": null
+      },
+      {
+        "type": "text",
+        "text": "bout on-call health.\",\n  \"hooks\": [\n    {\n      \"type\": \"Business Trigger\",\n      \"headline\": \"£28m Series B\",\n      \"detail\": \"Raise earmarked for platform scale-up.\",\n      \"sourceUrl\": \"https://www.halden-analytics.example/blog/series-b/?utm_source=x\",\n      \"sourceTitle\": \"Halden raises £28m\",\n      \"sourceDate\": null\n    },\n    {\n      \"type\": \"Human Hook\",\n      \"headline\": \"NorthDevOps talk\",\n      \"detail\": \"On-call without burnout.\",\n      \"sourceUrl\": \"https://northdevops.example/2026/",
+        "citations": [
+          {
+            "type": "web_search_result_location",
+            "url": "https://halden-analytics.example/blog/series-b",
+            "title": "Halden Analytics raises £28m Series B",
+            "cited_text": "raised £28m",
+            "encrypted_index": "EiA"
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": "talks/on-call-without-burnout\",\n      \"sourceTitle\": null,\n      \"sourceDate\": \"2026-05-21\"\n    },\n    {\n      \"type\": \"Business Trigger\",\n      \"headline\": \"Invented press release\",\n      \"detail\": \"This link was never in the results.\",\n      \"sourceUrl\": \"https://made-up-news.example/halden-acquires-rival\",\n      \"sourceTitle\": \"Made up\",\n      \"sourceDate\": \"2026-10-01\"\n    }\n  ],\n  \"verifiedFacts\": [\n    {\n      \"fact\": \"Raised a £28m Series B.\",\n      \"sourceUrl\": \"https://halden-analytics.example/blog/series-b\",\n      \"sourceDate\": null\n    },\n    {\n      \"fact\": \"Acquired a rival in October.\",\n      \"sourceUrl\": \"https://made-up-news.example/halden-acquires-rival\",\n      \"sourceDate\": \"2026-10-01\"\n    },\n    {\n      \"fact\": \"VP Engineering since January 2025.\",\n      \"sourceUrl\": \"pasted-notes\",\n      \"sourceDate\": null\n    }\n  ],\n  \"inferences\": [\n    {\n      \"inference\": \"Owns tooling budget.\",\n      \"basis\": \"Seniority.\"\n    }\n  ],\n  \"landmines\": {\n    \"sensitivities\": [\n      \"October outage\"\n    ],\n    \"toneAdvice\": \"Peer-level and technical.\",\n    \"askSuggestion\": \"A 15-minute call next week.\"\n  },\n  \"scripts\": {\n    \"coldEmailSubject\": \"on-call after the series b\",\n    \"coldEmail\": \"Hi Priya,\\n\\nCongrats on the Series B. Fifteen hires usually means the rota doubles before the runbooks do. Worth a 15-minute swap of notes?\\n\\n[Your name]\",\n    \"callOpener\": \"Hi Priya, it's Alex. This is a cold call, can I have 30 seconds?\",\n    \"linkedinNote\": \"Enjoyed your NorthDevOps talk on on-call without burnout. Would value following your thinking.\"\n  },\n  \"objections\": [\n    {\n      \"label\": \"Just send me an email\",\n      \"pivot\": \"Happy to. Which matters more: alert noise or post-mortems?\"\n    },\n    {\n      \"label\": \"We already use a competitor\",\n      \"pivot\": \"Makes sense. Is it handling new joiners well?\"\n    },\n    {\n      \"label\": \"No budget right now\",\n      \"pivot\": \"Understood. Worth a chat in the new year?\"\n    },\n    {\n      \"label\": \"Bad time\",\n      \"pivot\": \"No problem. Better ten minutes later this week?\"\n    }\n  ]\n}\n```",
+        "citations": null
+      }
+    ]
+  }
+]

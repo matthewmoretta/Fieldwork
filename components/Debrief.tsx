@@ -101,12 +101,12 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
         <div className="flex flex-col gap-3">
           <fieldset>
             <legend className="mb-1.5 text-[12px] font-medium text-ink">Outcome</legend>
-            <div className="grid grid-cols-2 gap-1.5" role="radiogroup">
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2" role="radiogroup">
               {OUTCOMES.map((o) => (
                 <label
                   key={o}
                   className={cx(
-                    "flex h-9 cursor-pointer items-center gap-2 rounded-sm border px-2.5 text-[12.5px] transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent",
+                    "flex min-h-9 cursor-pointer items-center gap-2 rounded-sm border px-2.5 py-1.5 text-[12px] leading-tight transition-colors has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent",
                     outcome === o ? "border-accent bg-accent-soft font-medium text-ink" : "border-hairline-strong text-slate hover:text-ink",
                   )}
                 >

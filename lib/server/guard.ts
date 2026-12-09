@@ -12,15 +12,19 @@ import type { ErrorCode } from "@/lib/schema";
  * Nothing in here logs request bodies, keys or passcodes.
  */
 
-export const DEV_FALLBACK_PASSCODE = "demo1234";
-
+/**
+ * The passcode lives only in process.env.APP_PASSCODE; nothing is hard-coded.
+ *  - Set:                       every API call must send it.
+ *  - Unset, in development:     the check is skipped, so `npm run dev` works out of the box.
+ *  - Unset, in production:      everything is LOCKED (no fallback) and the UI says to set it.
+ */
 export function passcodeConfig() {
-  const configured = process.env.APP_PASSCODE?.trim();
-  if (configured) return { passcode: configured, usingFallback: false };
-  // No passcode set. We still fall back to demo1234 so the app is usable, but in
-  // production the UI shows a loud banner telling you to set APP_PASSCODE.
-  return { passcode: DEV_FALLBACK_PASSCODE, usingFallback: true };
+  const configured = process.env.APP_PASSCODE?.trim() || "";
+  const production = process.env.NODE_ENV === "production";
+  return { passcode: configured, missing: !configured, openInDev: !configured && !production, lockedInProd: !configured && production };
 }
+
+let warned = false;
 
 /** Constant-time comparison. Hashing first makes both buffers the same length, so length isn't leaked either. */
 export function safeEqual(a: string, b: string): boolean {
@@ -30,8 +34,17 @@ export function safeEqual(a: string, b: string): boolean {
 }
 
 export function checkPasscode(req: Request): boolean {
+  const cfg = passcodeConfig();
+  if (cfg.openInDev) {
+    if (!warned) {
+      console.warn("Fieldwork: APP_PASSCODE is not set, so the passcode check is off in development. Set it in .env.local.");
+      warned = true;
+    }
+    return true;
+  }
+  if (cfg.lockedInProd) return false;
   const supplied = req.headers.get("x-app-passcode") ?? "";
-  return safeEqual(supplied, passcodeConfig().passcode);
+  return safeEqual(supplied, cfg.passcode);
 }
 
 /* ----------------------------- rate limiting ----------------------------- */
@@ -123,6 +136,9 @@ export function okResponse<T extends object>(body: T) {
 export function guard(req: Request, route: string, limit: number, windowMs = 60_000): Response | null {
   const ip = clientIp(req);
   // Rate-limit failed passcode attempts separately and more tightly, to slow guessing.
+  if (passcodeConfig().lockedInProd) {
+    return errorResponse("unauthorised", "Fieldwork is locked: set APP_PASSCODE in your Vercel environment variables, then redeploy.");
+  }
   if (!checkPasscode(req)) {
     const rl = rateLimit(`auth:${ip}`, 10, 60_000);
     if (!rl.allowed) {
@@ -141,7 +157,7 @@ export function guard(req: Request, route: string, limit: number, windowMs = 60_
   return null;
 }
 
-/** Reads the Anthropic key and model: the browser's Settings override wins, then .env. */
+/** Reads the Anthropic key and model (legacy helper; v3 routes use resolveLlm). */
 export function resolveCredentials(req: Request) {
   const headerKey = req.headers.get("x-anthropic-key")?.trim();
   const headerModel = req.headers.get("x-anthropic-model")?.trim();

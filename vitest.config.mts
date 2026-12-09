@@ -14,5 +14,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts"],
+    // A throwaway value for the route tests only; the real passcode lives in APP_PASSCODE.
+    env: { APP_PASSCODE: "vitest-only-passcode" },
   },
 });

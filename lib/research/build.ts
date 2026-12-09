@@ -1,4 +1,4 @@
-import type { BannedHit, CorporateFootprint, Dossier, DossierFootprintItem, DossierHook, Mode, ModelOutput, Source } from "@/lib/schema";
+import type { BannedHit, CorporateFootprint, OsintContact, Dossier, DossierFootprintItem, DossierHook, Mode, ModelOutput, Source } from "@/lib/schema";
 import { extractUrls, isStale, normaliseUrl, parseLooseDate, scanFields } from "@/lib/text";
 
 /**
@@ -26,6 +26,9 @@ export type BuildContext = {
   now?: Date;
   /** v2: facts already fetched from the Companies House API (trusted; its links are allowed). */
   corporate?: CorporateFootprint | null;
+  /** v3 */
+  engines?: Dossier["meta"]["engines"];
+  osintContacts?: OsintContact[];
 };
 
 export const PASTED_NOTES_SOURCE = "pasted-notes";
@@ -157,6 +160,7 @@ export function buildDossier(output: ModelOutput, ctx: BuildContext): Dossier {
     strippedHookLinks,
     repaired: ctx.repaired,
     emailRegenerated: ctx.emailRegenerated,
+    engines: ctx.engines ?? [],
     notes: [...(ctx.notes ?? []), ...(droppedFootprint ? [`${droppedFootprint} footprint link${droppedFootprint > 1 ? "s" : ""} couldn't be verified against the search results and ${droppedFootprint > 1 ? "were" : "was"} left out.`] : [])],
   };
 
@@ -175,6 +179,7 @@ export function buildDossier(output: ModelOutput, ctx: BuildContext): Dossier {
     objections: output.objections.slice(0, 4),
     footprint,
     corporate,
+    osintContacts: ctx.osintContacts ?? [],
     meta,
   };
 

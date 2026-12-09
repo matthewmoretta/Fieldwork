@@ -65,13 +65,13 @@ export async function checkStatus(passcode: string) {
   return call<{ hasServerKey: boolean; serverModel: string; hasServerCompaniesHouseKey: boolean }>("/api/status", {}, StatusResponseSchema, { passcode });
 }
 
-export async function fetchConfig(): Promise<{ insecureDefaultInProduction: boolean }> {
+export async function fetchConfig(): Promise<{ passcodeMissingInProduction: boolean; passcodeOffInDevelopment: boolean }> {
   try {
     const r = await fetch("/api/config", { cache: "no-store" });
-    const j = (await r.json()) as { insecureDefaultInProduction?: unknown };
-    return { insecureDefaultInProduction: j.insecureDefaultInProduction === true };
+    const j = (await r.json()) as { passcodeMissingInProduction?: unknown; passcodeOffInDevelopment?: unknown };
+    return { passcodeMissingInProduction: j.passcodeMissingInProduction === true, passcodeOffInDevelopment: j.passcodeOffInDevelopment === true };
   } catch {
-    return { insecureDefaultInProduction: false };
+    return { passcodeMissingInProduction: false, passcodeOffInDevelopment: false };
   }
 }
 

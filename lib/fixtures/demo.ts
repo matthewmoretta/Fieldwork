@@ -23,6 +23,7 @@ const meta = (mode: Mode, sources: { url: string; title: string; pageAge: string
   repaired: false,
   emailRegenerated: false,
   notes: [],
+  engines: [],
   ...extra,
 });
 
@@ -139,6 +140,7 @@ const isla: Fixture = {
     ],
     footprint: [],
     corporate: null,
+    osintContacts: [],
     meta: meta("telethon", [
       { url: "https://larchmere-consulting.example/news/graduate-climate-risk-2026", title: "Larchmere expands climate-risk graduate intake", pageAge: "March 12, 2026" },
       { url: "https://ashworth-su.example/societies/hillwalking/snowdonia-2026", title: "Hillwalking Society: first funded beginners' trip", pageAge: "October 4, 2026" },
@@ -290,6 +292,7 @@ const marcus: Fixture = {
       notes: ["From Companies House pages found by web search (no API key set). Add a free key in Settings for fuller, faster data."],
       retrievedAt: "2026-12-01T18:30:00.000Z",
     },
+    osintContacts: [],
     meta: meta("telethon", [
       { url: "https://companies-house.example/company/FW031187", title: "CORVE & TAMAR FOODS LTD overview - Find and update company information", pageAge: null },
       { url: "https://companies-house.example/company/FW031187/officers", title: "CORVE & TAMAR FOODS LTD people", pageAge: null },
@@ -503,6 +506,7 @@ const priya: Fixture = {
       notes: [],
       retrievedAt: "2026-12-01T18:30:00.000Z",
     },
+    osintContacts: [],
     meta: meta("sdr", [
       { url: "https://pagerdiaries.example/episodes/41", title: "Episode 41: Scaling on-call without scaling burnout", pageAge: "August 14, 2026" },
       { url: "https://calmplatforms.example/pager-load-is-a-leadership-metric", title: "Pager load is a leadership metric", pageAge: "March 2, 2026" },

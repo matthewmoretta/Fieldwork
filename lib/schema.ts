@@ -278,8 +278,23 @@ export const DossierMetaSchema = z.object({
   repaired: z.boolean(),
   emailRegenerated: z.boolean(),
   notes: z.array(z.string()),
+  /** v3: free search engines used for this dossier (empty on the Anthropic path). */
+  engines: z
+    .array(z.object({ engine: z.string(), status: z.enum(["ok", "error", "not-configured"]), results: z.number(), message: z.string() }))
+    .default([]),
 });
 export type DossierMeta = z.infer<typeof DossierMetaSchema>;
+
+/** v3: phone numbers and emails that appeared in public search snippets. */
+export const OsintContactSchema = z.object({
+  type: z.enum(["phone", "email"]),
+  value: z.string(),
+  display: z.string(),
+  url: z.string(),
+  title: z.string(),
+  engines: z.array(z.string()),
+});
+export type OsintContact = z.infer<typeof OsintContactSchema>;
 
 export const DossierFootprintItemSchema = FootprintItemSchema.extend({ stale: z.boolean() });
 export type DossierFootprintItem = z.infer<typeof DossierFootprintItemSchema>;
@@ -291,6 +306,7 @@ const DossierBase = ModelBase.extend({
   // v2 fields default so dossiers saved by v1 still load.
   footprint: z.array(DossierFootprintItemSchema).default([]),
   corporate: CorporateFootprintSchema.nullable().default(null),
+  osintContacts: z.array(OsintContactSchema).default([]),
 });
 
 export const DossierSchema = z.discriminatedUnion("mode", [

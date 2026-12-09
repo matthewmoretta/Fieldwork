@@ -25,7 +25,7 @@ function isTyping(target: EventTarget | null) {
 export function App() {
   const hydrated = useStore((s) => s.hydrated);
   const unlocked = useStore((s) => s.unlocked);
-  const insecure = useStore((s) => s.insecureDefault);
+  const passcodeNotice = useStore((s) => s.passcodeNotice);
   const theme = useStore((s) => s.settings.theme);
   const storageFull = useStore((s) => s.storageFull);
   const [overlay, setOverlay] = useState<Overlay>(null);
@@ -34,7 +34,7 @@ export function App() {
   // Load saved data, check the production-passcode warning, and re-use this tab's passcode if there is one.
   useEffect(() => {
     hydrate();
-    fetchConfig().then((c) => setState({ insecureDefault: c.insecureDefaultInProduction }));
+    fetchConfig().then((c) => setState({ passcodeNotice: c.passcodeMissingInProduction ? "missing-prod" : c.passcodeOffInDevelopment ? "off-dev" : null }));
     const saved = getState().passcode;
     if (!saved) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off after hydration
@@ -103,9 +103,14 @@ export function App() {
 
   return (
     <>
-      {insecure && (
+      {passcodeNotice === "missing-prod" && (
         <div role="alert" className="border-b border-danger-line bg-danger-soft px-4 py-2 text-center text-[13px] font-medium text-danger">
-          No passcode set, using demo1234: set APP_PASSCODE in Vercel
+          No passcode set, so Fieldwork is locked. Set APP_PASSCODE in Vercel (Settings → Environment Variables), then redeploy.
+        </div>
+      )}
+      {passcodeNotice === "off-dev" && (
+        <div role="status" className="border-b border-warn-line bg-warn-soft px-4 py-1.5 text-center text-[12.5px] text-warn">
+          Development: APP_PASSCODE isn&apos;t set, so any passcode unlocks. Set one in .env.local before sharing this.
         </div>
       )}
       {storageFull && (

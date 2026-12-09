@@ -104,13 +104,19 @@ When you have finished researching, reply with ONE JSON object and nothing else 
 }
 `.trim();
 
-export function systemPrompt(mode: Mode, today: string) {
+const POOL_NOTE = `SEARCH RESULTS ARE PROVIDED
+You do not have a search tool in this session. Fieldwork has already run the anchored searches for you (Tavily, Exa, Brave and Companies House, whichever are configured) and the results appear in <search_results> in the user message. Wherever these instructions talk about running searches, use those results instead. Every sourceUrl you give must be copied exactly from <search_results>, from <companies_house>, or from the pasted notes. If the results don't clearly match this person (same name, different company), ignore them.`;
+
+export function systemPrompt(mode: Mode, today: string, variant: "tool" | "pool" = "tool") {
   return [
     `Today's date is ${today}. You are Fieldwork, a careful pre-call research assistant.`,
+    variant === "pool" ? POOL_NOTE : "",
     mode === "telethon" ? TELETHON_BRIEF : SDR_BRIEF,
     SHARED_RULES,
     JSON_SHAPE(mode),
-  ].join("\n\n");
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 /** Verified facts from the Companies House API, passed to the model as trusted data. */

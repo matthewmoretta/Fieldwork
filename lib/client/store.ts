@@ -24,7 +24,7 @@ export type AppState = {
   queue: QueueState;
   activeId: string | null;
   serverStatus: ServerStatus | null;
-  insecureDefault: boolean;
+  passcodeNotice: "missing-prod" | "off-dev" | null;
   resumedRun: boolean;
   storageFull: boolean;
 };
@@ -39,7 +39,7 @@ const initial: AppState = {
   queue: { ids: [], state: "idle" },
   activeId: null,
   serverStatus: null,
-  insecureDefault: false,
+  passcodeNotice: null,
   resumedRun: false,
   storageFull: false,
 };

@@ -65,9 +65,9 @@ describe("storage migrations", () => {
 
 describe("server guard", () => {
   it("compares passcodes in constant time", () => {
-    expect(safeEqual("demo1234", "demo1234")).toBe(true);
-    expect(safeEqual("demo1234", "demo12345")).toBe(false);
-    expect(safeEqual("", "demo1234")).toBe(false);
+    expect(safeEqual("s3cret-sample", "s3cret-sample")).toBe(true);
+    expect(safeEqual("s3cret-sample", "s3cret-sample5")).toBe(false);
+    expect(safeEqual("", "s3cret-sample")).toBe(false);
   });
   it("rate-limits per key in a sliding window", () => {
     resetRateLimits();

@@ -117,7 +117,7 @@ const isla: Fixture = {
         "What did you end up doing after Geography? Has the flood-resilience side stuck with you at all?",
       ],
       transitionToAsk:
-        "That's brilliant. The reason we're calling recent grads specifically is the Ashworth Fund: it pays for hardship bursaries and the student wellbeing service, which a lot of my friends have leaned on this year. Lots of people your year are starting small, even a few pounds a month. Would you be open to hearing how that works?",
+        "That's brilliant. The reason we're calling recent grads specifically is the Ashworth Fund: it pays for hardship bursaries and the student wellbeing service, which a lot of my friends have leaned on this year. Lots of people your year are starting small, even a few pounds a month. Would you be open to hearing how that works? …",
     },
     objections: [
       {

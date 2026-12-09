@@ -77,8 +77,11 @@ export function ProspectForm() {
     }
   }
 
+  // Cycles through the examples so each click shows a different one.
+  const exampleIndex = useRef(0);
   function loadExample() {
-    const f = fixturesForMode(mode)[Math.floor(Math.random() * fixturesForMode(mode).length)]!;
+    const list = fixturesForMode(mode);
+    const f = list[exampleIndex.current++ % list.length]!;
     const { mode: _m, ...rest } = f.input;
     void _m;
     setDrafts((all) => ({ ...all, [mode]: { ...rest } }));

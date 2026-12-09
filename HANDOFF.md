@@ -14,7 +14,7 @@ Checks (all pass with zero errors at handoff):
 npm run build        # production build
 npm run lint         # ESLint (next/core-web-vitals + TypeScript rules)
 npx tsc --noEmit     # strict type-check (also: npm run typecheck)
-npm test             # Vitest: 71 tests across 10 files
+npm test             # Vitest: 75 tests across 11 files
 ```
 
 Deploy: push to GitHub, import into Vercel, set `APP_PASSCODE` (and optionally `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`) under Settings → Environment Variables. Full steps in README.md.
@@ -36,7 +36,7 @@ All six milestones from the brief.
 - **About drawer:** methodology, identity verification, signal-led outreach, architecture and safeguards, in plain English.
 - **Shortcuts:** ⌘/Ctrl+K, →, 1–4, ⌘/Ctrl+Enter (research, Power Hour, debrief), ? overlay, Esc.
 - **Docs:** README.md (local run, Vercel, .co.uk domain, adding £5 credit, cost per dossier, responsible use), DECISIONS.md, this file.
-- **Screenshots** of the main screens in both themes are in `screenshots/`.
+- **Screenshots** of six main screens in both themes (including a phone width) are in `screenshots/`.
 
 ## Refinement cycles
 

@@ -26,7 +26,7 @@ export function DossierPanel() {
       <div className="mx-auto w-full max-w-[1040px] px-4 py-5 min-[900px]:px-8 min-[900px]:py-7">
         {rec && (
           <div className="sticky top-0 z-20 -mx-4 mb-4 flex items-center justify-between gap-3 border-b border-hairline bg-paper/95 px-4 py-2 backdrop-blur min-[900px]:top-14 min-[900px]:-mx-8 min-[900px]:px-8">
-            <nav aria-label="Dossier sections" className="flex items-center gap-4 font-mono text-[11px] text-slate">
+            <nav aria-label="Dossier sections" className="flex min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap font-mono text-[11px] text-slate sm:gap-4">
               {rec.dossier && (
                 <>
                   <a href="#before" className="hover:text-ink">

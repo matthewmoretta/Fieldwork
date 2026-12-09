@@ -7,12 +7,18 @@ import { BANNED_PHRASES, scanFields } from "@/lib/text";
 import { FieldworkError, mapAnthropicError, type Deadline } from "./anthropic";
 import { templateDebrief } from "@/lib/debrief/templates";
 
+// Same principle as the research schema: forgiving about format (nulls, missing
+// optional fields), strict about content (the CRM notes must be there).
+const optionalText = z
+  .string()
+  .nullish()
+  .transform((v) => (v ?? "").trim());
 const AiDebriefSchema = z.object({
-  crmNotes: z.string().min(1),
-  followUpSubject: z.string().optional().default(""),
-  followUpBody: z.string().optional().default(""),
-  voicemailScript: z.string().optional().default(""),
-  reminder: z.string().optional().default(""),
+  crmNotes: z.string().trim().min(1),
+  followUpSubject: optionalText,
+  followUpBody: optionalText,
+  voicemailScript: optionalText,
+  reminder: optionalText,
 });
 
 function system(req: DebriefRequest) {

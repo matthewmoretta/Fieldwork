@@ -165,3 +165,29 @@ Three-agent loop. **A** = Cold Caller (UX and copy realism), **B** = Red Team (e
 - Loosening `name`, `snapshot` or the scripts to accept empty values: those *are* the content; failing loudly is right.
 
 **Gate:** build ✓ · lint ✓ · tsc ✓ · tests 71/71 ✓.
+
+---
+
+## Cycle 6 · 09/12/2026
+
+### B · Red Team: bug list
+1. The AI debrief parser had the same brittleness Cycle 5 fixed for research: `null` for an unused field (e.g. `voicemailScript: null` on a connected call) failed validation and dropped back to the offline template with a warning, so a good AI answer was thrown away.
+2. The AI debrief path had no tests at all (mocked client). Added: nulls, fenced JSON with missing optional parts (fills from the template), banned phrases flagged in the email, and empty CRM notes giving a clean `parse_failed`.
+
+### A · Cold Caller: friction log (full visual pass, both themes, after five cycles of changes)
+1. On a phone the sticky section bar wrapped each label onto two lines ("A · / Before").
+2. Isla's transition to the ask ends on a question with no "…" pause cue, unlike every other spoken line now.
+3. "Fill an example" was random, so it often showed the same fixture twice in a row.
+4. Looked fine: dark Power Hour preview (with a Salesforce export and a name-only row flagged in amber), personalised SDR scripts ("Sam"), 57/75 words, 152/200 characters, the open objection pivot, the suggested ask under the transition. No console or page errors in either theme. 0px overflow at 390/899/1280px.
+
+### C · Overseer: decisions
+**Approved and built**
+- B1: the debrief schema is forgiving about format (`nullish` → empty) and strict about content (CRM notes required). B2: 4 new tests.
+- A1: the section bar is a single line that scrolls sideways on narrow screens. A2: pause cue added. A3: examples cycle in order.
+- Screenshots in `screenshots/` refreshed: 6 screens × 2 themes (dossier, scripts, objection, SDR scripts, Power Hour with a CRM export, phone).
+
+**Vetoed**
+- Changing the body font so "…" looks more distinct from "...": it touches the whole design system for a glyph detail; the pause still reads as a pause.
+- Making the Power Hour preview table wider than the left panel: it already scrolls sideways, and widening would break the split-screen layout.
+
+**Gate:** build ✓ · lint ✓ · tsc ✓ · tests 75/75 ✓.

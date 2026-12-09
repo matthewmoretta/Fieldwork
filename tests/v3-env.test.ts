@@ -123,7 +123,9 @@ describe("capability endpoints", () => {
     process.env.GEMINI_API_KEY = "AQ.top-secret";
     process.env.BRAVE_API_KEY = "brave-top-secret";
     process.env.AI_PROVIDER = "gemini";
+    process.env.PUBLIC_ACCESS = "off";
     expect((await envStatus(new Request("http://x", { method: "POST" }))).status).toBe(401);
+    delete process.env.PUBLIC_ACCESS;
     const r = await envStatus(req());
     const text = await r.text();
     expect(text).not.toMatch(/secret|AQ\./);
@@ -164,7 +166,7 @@ describe("capability endpoints", () => {
 
 const appState = (over: Partial<AppState["settings"]> = {}, env: Partial<Record<string, boolean>> = {}, serverProvider: string | null = null): AppState =>
   ({
-    hydrated: true, unlocked: true, passcode: "", mode: "sdr", records: [], queue: { ids: [], state: "idle" }, activeId: null, passcodeNotice: null, resumedRun: false, storageFull: false,
+    hydrated: true, unlocked: true, passcode: "", mode: "sdr", records: [], queue: { ids: [], state: "idle" }, activeId: null, passcodeNotice: null, publicAccess: false, resumedRun: false, storageFull: false,
     settings: { ...DEFAULT_SETTINGS, demo: false, ...over },
     serverStatus: { hasServerKey: false, serverModel: "", serverProvider, env: { anthropic: false, gemini: false, openai: false, tavily: false, exa: false, brave: false, apollo: false, prospeo: false, hunter: false, lusha: false, companiesHouse: false, ...env } },
   }) as AppState;

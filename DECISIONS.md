@@ -106,3 +106,14 @@ One line per judgement call made while building unattended, with the reason.
 90. **Removed captions that restated their heading:** "call dossiers", "the 30-second brief", "strongest first", "what not to say", "live objection drawer", "10-second debrief", "edit in place, then copy", "verified · linked", "Dossier · blank", "No. 001", the drawer kickers, the empty-state step descriptions, the mode sub-labels (still in the tooltip), the A/B/C and 01–06 section numbers, and the Settings privacy subtitle (the same assurance is in About and the README). Help text attached to a control, the demo notices and the delete warning stay.
 91. **No behaviour changed:** no API route, env logic, storage key, keyboard shortcut or bookmarklet parsing was touched. `SectionHead` still accepts `index` so call sites didn't need to change.
 
+## Public access (`feat/public-access`)
+
+92. **Public by default, with one owner sign-in.** Anyone with the link can use Fieldwork without a passcode; `APP_PASSCODE` becomes the owner sign-in. `PUBLIC_ACCESS=off` restores the passcode-only behaviour. API keys never reach a browser: that was already true, and this change doesn't affect it.
+93. **What visitors can't do, and why.**
+    - *Contact databases, MX/email checks, key and service tests:* they spend the owner's credits, and they find personal phone numbers and emails for whoever is typed in. On a public link that would be a free people-finder.
+    - *Contact details found on the web:* public dossiers have them stripped for the same reason.
+    - *The owner's Claude key:* it's paid. Visitors run on the free Gemini / Groq / OpenRouter keys, or their own.
+    - *A custom AI base URL with the owner's key:* otherwise a visitor could send the owner's Groq/OpenRouter key to their own server. They can set a base URL only together with their own key.
+94. **Limits.** Visitors get 5 lookups per 10 minutes and 20 a day per IP, plus a shared 150 a day on the server's keys (a visitor's own AI key isn't counted). All are env-tunable. They're in-memory per instance, so they're approximate on Vercel; they protect free-tier quotas and keep casual abuse out, they're not billing-grade.
+95. **A wrong passcode is a failed sign-in (401, still slowed), never a silent downgrade to visitor,** so owner sign-in errors stay obvious and guessing is still rate-limited.
+

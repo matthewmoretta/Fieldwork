@@ -1,6 +1,6 @@
-import { errorResponse, guard, okResponse } from "@/lib/server/guard";
+import { errorResponse, gate, okResponse } from "@/lib/server/guard";
 import { FieldworkError } from "@/lib/server/anthropic";
-import { missingLlmMessage, resolveLlm, testLlm, validateLlm } from "@/lib/server/llm";
+import { missingLlmMessage, resolveLlm, testLlm, usesServerAiKey, validateLlm } from "@/lib/server/llm";
 
 // See app/api/research/route.ts for notes on this limit.
 export const maxDuration = 60;
@@ -8,10 +8,13 @@ export const dynamic = "force-dynamic";
 
 /** "Test AI key": a tiny call to whichever provider is selected (Claude, Gemini or OpenAI-compatible). */
 export async function POST(req: Request) {
-  const blocked = guard(req, "test-key", 10);
-  if (blocked) return blocked;
+  const g = gate(req, "test-key", { limit: 10 }, { limit: 5, windowMs: 600_000 });
+  if (!g.ok) return g.response;
 
-  const llm = resolveLlm(req);
+  const llm = resolveLlm(req, { publicVisitor: g.access === "public" });
+  if (llm && g.access === "public" && usesServerAiKey(req, llm)) {
+    return errorResponse("owner_only", "Only the site owner can test the server's key. Paste your own key to test it.");
+  }
   if (!llm) return errorResponse("no_api_key", missingLlmMessage(req));
   const bad = validateLlm(llm);
   if (bad) return errorResponse(bad.code, bad.message);

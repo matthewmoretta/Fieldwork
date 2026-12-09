@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { refreshEnvStatus, testKey, testService } from "@/lib/client/api";
-import { aiConfigured, effectiveProvider, isDemo, updateSettings, useStore } from "@/lib/client/store";
+import { aiConfigured, effectiveProvider, isDemo, isPublicVisitor, updateSettings, useStore } from "@/lib/client/store";
 import type { AiProvider, Settings } from "@/lib/client/types";
 import type { EnvFlags } from "@/lib/schema";
 import { Button, Dialog, Field, cx, inputClass } from "./ui";
@@ -63,6 +63,7 @@ function KeyField({
   serverHas?: boolean;
 }) {
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
+  const visitor = useStore((x) => isPublicVisitor(x));
   const [busy, setBusy] = useState(false);
   return (
     <div className="flex flex-col gap-1">
@@ -95,7 +96,7 @@ function KeyField({
               updateSettings({ [field]: e.target.value.trim() } as Partial<Settings>);
             }}
           />
-          {service && (
+          {service && !visitor && (
             <Button
               size="md"
               disabled={busy || (!value && !serverHas)}
@@ -138,6 +139,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
   const server = useStore((x) => x.serverStatus);
   const demo = useStore((x) => isDemo(x));
   const configured = useStore((x) => aiConfigured(x));
+  const visitor = useStore((x) => isPublicVisitor(x));
   const [show, setShow] = useState(false);
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState(false);
@@ -274,6 +276,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
           <KeyField id="fw-ch" label="Companies House API key" value={s.companiesHouseKey} field="companiesHouseKey" placeholder="REST API key" show={show} service="CompaniesHouse" serverHas={env.companiesHouse} hint="Free at developer.company-information.service.gov.uk. Without it, Fieldwork searches the Companies House website." />
         </Section>
 
+        {!visitor && (
         <Section title="B2B contact databases" summary={`${dbCount} of 4 set`}>
           <p className="text-[11.5px] leading-relaxed text-slate">
             The Overseer cross-checks these against your extension paste, public search snippets and MX checks. Lookups spend each provider&apos;s credits, so they run only when you press <em>Check databases</em> on a dossier, unless auto-enrich is on. Test buttons use free account checks where the provider has one.
@@ -290,6 +293,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
             </span>
           </label>
         </Section>
+        )}
 
         <Section title="You" summary={s.callerName || "name not set"}>
           <Field label="Your first name" htmlFor="fw-caller" hint="used in scripts and sign-offs">

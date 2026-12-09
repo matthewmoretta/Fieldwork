@@ -335,6 +335,7 @@ export const ResearchRequestSchema = z.object({
 
 export const ERROR_CODES = [
   "unauthorised",
+  "owner_only",
   "rate_limited",
   "bad_request",
   "no_api_key",
@@ -423,7 +424,10 @@ export type EnvFlags = z.infer<typeof EnvFlagsSchema>;
 export const DeploymentSchema = z.enum(["production", "preview", "development"]).nullable().optional().catch(null);
 export type Deployment = z.infer<typeof DeploymentSchema>;
 
-export const EnvStatusResponseSchema = z.union([z.object({ ok: z.literal(true), env: EnvFlagsSchema, provider: z.enum(["anthropic", "gemini", "openai"]).nullable(), deployment: DeploymentSchema }), ApiErrorSchema]);
+/** "owner" (signed in) or "public" (anyone with the link). */
+export const AccessSchema = z.enum(["owner", "public"]).optional().catch(undefined);
+
+export const EnvStatusResponseSchema = z.union([z.object({ ok: z.literal(true), env: EnvFlagsSchema, provider: z.enum(["anthropic", "gemini", "openai"]).nullable(), deployment: DeploymentSchema, access: AccessSchema }), ApiErrorSchema]);
 
 export const StatusResponseSchema = z.object({
   ok: z.literal(true),
@@ -436,8 +440,12 @@ export const StatusResponseSchema = z.object({
   serverDatabases: z.array(z.string()).optional().default([]),
   env: EnvFlagsSchema.optional(),
   deployment: DeploymentSchema,
+  access: AccessSchema,
   serverModel: z.string(),
 });
+/** /api/status as the client reads it: success, or a typed error (e.g. a wrong passcode). */
+export const StatusOrErrorSchema = z.union([StatusResponseSchema, ApiErrorSchema]);
+
 
 export const TestKeyResponseSchema = z.union([
   z.object({ ok: z.literal(true), model: z.string(), message: z.string() }),

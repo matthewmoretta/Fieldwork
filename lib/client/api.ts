@@ -9,7 +9,7 @@ import {
   type CorporateFootprint,
   DebriefResponseSchema,
   ResearchResponseSchema,
-  StatusResponseSchema,
+  StatusOrErrorSchema,
   TestKeyResponseSchema,
   type CallerContext,
   type DebriefRequestDraft,
@@ -20,7 +20,7 @@ import {
 } from "@/lib/schema";
 import { pickFixture } from "@/lib/fixtures/demo";
 import { templateDebrief } from "@/lib/debrief/templates";
-import { getState, isDemo, lock, setEnvFlags } from "./store";
+import { getState, isDemo, lock, setEnvFlags, unlock } from "./store";
 import type { DbStatusLine, Enrichment, ProspectRecord } from "./types";
 import type { OverseerResult } from "@/lib/overseer";
 import { domainMatchesCompany } from "@/lib/overseer";
@@ -88,24 +88,37 @@ async function call<T>(path: string, body: unknown, schema: { safeParse: (v: unk
   }
   const data = parsed.data as { ok: boolean; error?: ClientError };
   if (!data.ok) {
-    if (data.error!.code === "unauthorised" && !opts.passcode) lock();
+    if (data.error!.code === "unauthorised" && !opts.passcode) void signOut();
     return { ok: false, error: data.error! };
   }
   return { ok: true, value: data as T };
 }
 
 export async function checkStatus(passcode: string) {
-  return call<{ hasServerKey: boolean; serverModel: string; hasServerCompaniesHouseKey: boolean; hasServerGemini: boolean; hasServerOpenAI: boolean; serverProvider: string | null; serverSearch: string[]; serverDatabases: string[]; env?: EnvFlags; deployment?: "production" | "preview" | "development" | null }>("/api/status", {}, StatusResponseSchema, { passcode });
+  return call<{ hasServerKey: boolean; serverModel: string; hasServerCompaniesHouseKey: boolean; hasServerGemini: boolean; hasServerOpenAI: boolean; serverProvider: string | null; serverSearch: string[]; serverDatabases: string[]; env?: EnvFlags; deployment?: "production" | "preview" | "development" | null; access?: "owner" | "public" }>("/api/status", {}, StatusOrErrorSchema, { passcode });
 }
 
-export async function fetchConfig(): Promise<{ passcodeMissingInProduction: boolean; passcodeOffInDevelopment: boolean }> {
+export async function fetchConfig(): Promise<{ publicAccess: boolean; passcodeMissingInProduction: boolean; passcodeOffInDevelopment: boolean }> {
   try {
     const r = await fetch("/api/config", { cache: "no-store" });
-    const j = (await r.json()) as { passcodeMissingInProduction?: unknown; passcodeOffInDevelopment?: unknown };
-    return { passcodeMissingInProduction: j.passcodeMissingInProduction === true, passcodeOffInDevelopment: j.passcodeOffInDevelopment === true };
+    const j = (await r.json()) as { publicAccess?: unknown; passcodeMissingInProduction?: unknown; passcodeOffInDevelopment?: unknown };
+    return { publicAccess: j.publicAccess === true, passcodeMissingInProduction: j.passcodeMissingInProduction === true, passcodeOffInDevelopment: j.passcodeOffInDevelopment === true };
   } catch {
-    return { passcodeMissingInProduction: false, passcodeOffInDevelopment: false };
+    return { publicAccess: false, passcodeMissingInProduction: false, passcodeOffInDevelopment: false };
   }
+}
+
+/** Opens the workspace as an anonymous visitor (public sites only). */
+export async function enterAsVisitor(): Promise<boolean> {
+  const r = await checkStatus("");
+  if (r.ok) unlock("", r.value);
+  return r.ok;
+}
+
+/** Owner sign-out: on a public site you stay in as a visitor; otherwise Fieldwork locks. */
+export async function signOut() {
+  lock();
+  if (getState().publicAccess) await enterAsVisitor();
 }
 
 export async function testKey() {
@@ -263,7 +276,7 @@ function guessCompanyClient(roleCompany: string | undefined): string | null {
 
 /** Refreshes the server's env-key flags (booleans only). Called whenever Settings opens. */
 export async function refreshEnvStatus(): Promise<boolean> {
-  const r = await call<{ env: EnvFlags; provider: "anthropic" | "gemini" | "openai" | null; deployment?: "production" | "preview" | "development" | null }>("/api/env-status", {}, EnvStatusResponseSchema);
-  if (r.ok) setEnvFlags(r.value.env, r.value.provider, r.value.deployment);
+  const r = await call<{ env: EnvFlags; provider: "anthropic" | "gemini" | "openai" | null; deployment?: "production" | "preview" | "development" | null; access?: "owner" | "public" }>("/api/env-status", {}, EnvStatusResponseSchema);
+  if (r.ok) setEnvFlags(r.value.env, r.value.provider, r.value.deployment, r.value.access);
   return r.ok;
 }

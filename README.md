@@ -27,7 +27,9 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open <http://localhost:3000> and enter your passcode. If you haven't set `APP_PASSCODE` yet, any passcode works **on your own computer only** (there's a yellow reminder bar). Online, Fieldwork stays locked until you set one: there's no built-in default.
+Open <http://localhost:3000>. If you haven't set `APP_PASSCODE` yet, you're the owner automatically **on your own computer only** (there's a yellow reminder bar).
+
+**Public and owner access.** Online, anyone with the link can build dossiers and debriefs without a passcode. They use your server's free keys (Gemini, Groq / OpenRouter, Tavily, Exa, Brave, Companies House), never your Claude key, on tight limits: 5 lookups per 10 minutes and 20 a day per visitor, and 150 a day in total on your keys (visitors who paste their own AI key in Settings don't count against the total). Visitors can't use the contact databases, email checks or key tests, and their dossiers never include phone numbers or emails found on the web. Their history stays in their own browser. You sign in with **Owner sign-in** (your `APP_PASSCODE`) to get everything, with higher limits. Set `PUBLIC_ACCESS=off` to require the passcode for everything again.
 
 No API key? That's fine: Demo Mode switches on automatically.
 
@@ -54,7 +56,9 @@ Other useful commands:
 
    | Name | Value | Needed? |
    | --- | --- | --- |
-   | `APP_PASSCODE` | A passcode only you know, e.g. a few random words | **Yes.** Without it Fieldwork stays locked and shows a red banner. No passcode is written into the code. |
+   | `APP_PASSCODE` | A passcode only you know, e.g. a few random words | **Yes**, for owner sign-in. Without it, visitors still get the public version but nobody can sign in as owner (and with `PUBLIC_ACCESS=off` Fieldwork stays locked). No passcode is written into the code. |
+   | `PUBLIC_ACCESS` | `off` to require the passcode for everything | Optional. On by default. |
+   | `PUBLIC_LOOKUPS_PER_10_MIN` / `PUBLIC_LOOKUPS_PER_DAY` / `PUBLIC_DAILY_LOOKUPS` | Numbers (defaults 5 / 20 / 150) | Optional. Visitor limits per IP, and the daily total on your keys. |
    | `AI_PROVIDER` | `gemini`, `openai` or `anthropic` | Optional. Without it, the first provider with a key is used. |
    | `GEMINI_API_KEY` / `GEMINI_MODEL` | Google AI Studio key / e.g. `gemini-3.5-flash-lite` | Optional (free; see §5). |
    | `OPENAI_COMPAT_BASE_URL` / `OPENAI_COMPAT_API_KEY` / `OPENAI_COMPAT_MODEL` | e.g. `https://api.groq.com/openai/v1`, your Groq key, `llama-3.3-70b-versatile` | Optional (free; see §5). |

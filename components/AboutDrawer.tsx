@@ -206,7 +206,7 @@ export function AboutDrawer({ open, onClose }: { open: boolean; onClose: () => v
               <strong>Prompt-injection resistant.</strong> Pasted text and web pages are treated as data, never instructions.
             </li>
             <li>
-              <strong>Locked down.</strong> Every API route checks a passcode (kept only in the server&apos;s APP_PASSCODE, never in the code) with a constant-time comparison, and is rate-limited per IP. If no passcode is set in production, Fieldwork stays locked. Keys, passcodes and prospect details are never logged, and a custom AI base URL must be public https (no requests into private networks).
+              <strong>Public, with an owner sign-in.</strong> Anyone with the link can build dossiers on limited, rate-checked lookups; the site owner signs in with a passcode (kept only in the server&apos;s APP_PASSCODE, checked in constant time) for contact databases and email checks. API keys stay on the server: visitors never see them, can&apos;t use the owner&apos;s paid ones, and can&apos;t redirect them elsewhere. Public dossiers never include phone numbers or emails found on the web. Keys, passcodes and prospect details are never logged, and a custom AI base URL must be public https (no requests into private networks).
             </li>
             <li>
               <strong>Do-not-call respected.</strong> Numbers a database flags as do-not-call are marked and ranked last.

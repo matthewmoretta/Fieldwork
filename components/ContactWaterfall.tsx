@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { deriveContext, resolveContacts, type LineStatus, type OverseerContact, type OverseerResult } from "@/lib/overseer";
 import type { ProspectRecord } from "@/lib/client/types";
-import { dbConfigured, getState, isDemo, updateRecord, useStore } from "@/lib/client/store";
+import { dbConfigured, getState, isDemo, isPublicVisitor, updateRecord, useStore } from "@/lib/client/store";
 import { enrichContact } from "@/lib/client/api";
 import { demoEnrichment } from "@/lib/fixtures/demoEnrichment";
 import { Badge, Button, CopyButton, Spinner, cx } from "./ui";
@@ -74,6 +74,7 @@ function Row({ c, n, top }: { c: OverseerContact; n: number; top: boolean }) {
  */
 export function ContactWaterfall({ rec }: { rec: ProspectRecord }) {
   const demo = useStore((s) => isDemo(s));
+  const visitor = useStore((s) => isPublicVisitor(s));
   // Select a string, not a fresh array: useSyncExternalStore needs a stable snapshot.
   const dbList = useStore((s) => dbConfigured(s).join(","));
   const dbs = useMemo(() => (dbList ? dbList.split(",") : []), [dbList]);
@@ -104,6 +105,7 @@ export function ContactWaterfall({ rec }: { rec: ProspectRecord }) {
         updateRecord(rec.id, { enrichment: demoEnrichment(rec, useDatabases) });
         return;
       }
+      if (isPublicVisitor(getState())) return; // contact checks and databases are owner-only
       const r = await enrichContact(rec, useDatabases);
       if (r.ok) updateRecord(rec.id, { enrichment: r.value });
       else setError(r.error.message);
@@ -114,7 +116,7 @@ export function ContactWaterfall({ rec }: { rec: ProspectRecord }) {
 
   // First view of a dossier: free checks (MX, AI only on conflicts), plus databases if auto-enrich is on.
   useEffect(() => {
-    if (rec.enrichment || !rec.dossier || started.current === rec.id) return;
+    if (rec.enrichment || !rec.dossier || started.current === rec.id || (visitor && !demo)) return;
     const anything = local.contacts.length > 0 || (autoEnrich && dbs.length > 0);
     if (!anything) return;
     // Deferred (not synchronous) and only marked as started when it actually fires,
@@ -130,7 +132,7 @@ export function ContactWaterfall({ rec }: { rec: ProspectRecord }) {
 
   const contacts = result.contacts;
   const shown = all ? contacts : contacts.slice(0, SHOW);
-  const canQueryDbs = demo || dbs.length > 0;
+  const canQueryDbs = demo || (!visitor && dbs.length > 0);
 
   return (
     <section aria-label="Contact waterfall" className="mt-4">

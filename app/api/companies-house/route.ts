@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { errorResponse, guard, okResponse, readJson, resolveCompaniesHouseKey } from "@/lib/server/guard";
+import { errorResponse, gate, okResponse, readJson, resolveCompaniesHouseKey } from "@/lib/server/guard";
 import { CompaniesHouseError, lookupCorporateFootprint, makeChGet } from "@/lib/server/companiesHouse";
 
 // See app/api/research/route.ts for notes on this limit.
@@ -13,8 +13,8 @@ const BodySchema = z.object({
 
 /** Stand-alone Companies House lookup: used by the dossier card to check (or re-check) a company. */
 export async function POST(req: Request) {
-  const blocked = guard(req, "companies-house", 20);
-  if (blocked) return blocked;
+  const g = gate(req, "companies-house", { limit: 20 }, { limit: 10, windowMs: 600_000 });
+  if (!g.ok) return g.response;
   const key = resolveCompaniesHouseKey(req);
   if (!key) return errorResponse("no_api_key", "No Companies House key. Add a free one in Settings (it takes about a minute).");
   let body: unknown;

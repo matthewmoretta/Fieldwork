@@ -1,5 +1,5 @@
-import { guard, okResponse } from "@/lib/server/guard";
-import { deploymentEnv, envFlags, envProvider } from "@/lib/server/env";
+import { gate, okResponse } from "@/lib/server/guard";
+import { deploymentEnv, flagsFor, providerFor } from "@/lib/server/env";
 
 // See app/api/research/route.ts for notes on this limit.
 export const maxDuration = 60;
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * after a redeploy without logging out.
  */
 export async function POST(req: Request) {
-  const blocked = guard(req, "env-status", 30);
-  if (blocked) return blocked;
-  return okResponse({ env: envFlags(), provider: envProvider(), deployment: deploymentEnv() });
+  const g = gate(req, "env-status", { limit: 30 }, { limit: 30, windowMs: 60_000 });
+  if (!g.ok) return g.response;
+  return okResponse({ env: flagsFor(g.access), provider: providerFor(g.access), deployment: deploymentEnv(), access: g.access });
 }

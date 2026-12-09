@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { errorResponse, guard, okResponse, readJson } from "@/lib/server/guard";
+import { errorResponse, gate, okResponse, readJson } from "@/lib/server/guard";
 import { verifyEmails } from "@/lib/server/mx";
 
 // See app/api/research/route.ts for notes on this limit.
@@ -10,8 +10,8 @@ const BodySchema = z.object({ emails: z.array(z.string().max(320)).min(1).max(10
 
 /** DNS MX check for up to 10 email addresses. Free, fast, no third-party API. */
 export async function POST(req: Request) {
-  const blocked = guard(req, "verify-contact", 30);
-  if (blocked) return blocked;
+  const g = gate(req, "verify-contact", { limit: 30 });
+  if (!g.ok) return g.response;
   let body: unknown;
   try {
     body = await readJson(req, 20_000);

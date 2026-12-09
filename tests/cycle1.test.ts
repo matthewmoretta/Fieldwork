@@ -12,8 +12,10 @@ const req = (body: string, headers: Record<string, string> = { "x-app-passcode":
 describe("API routes (red team)", () => {
   beforeEach(() => resetRateLimits());
 
-  it("rejects a missing passcode", async () => {
+  it("rejects a missing passcode when public access is off", async () => {
+    process.env.PUBLIC_ACCESS = "off";
     const r = await status(new Request("http://localhost/api/status", { method: "POST" }));
+    delete process.env.PUBLIC_ACCESS;
     expect(r.status).toBe(401);
   });
 
@@ -64,9 +66,10 @@ describe("corrupt saved dossiers", () => {
 });
 
 describe("passcode with nothing hard-coded (v3)", () => {
-  it("locks every route in production when APP_PASSCODE is unset, and opens only in development", async () => {
+  it("locks every route in production when APP_PASSCODE is unset (public access off), and opens only in development", async () => {
     const { passcodeConfig, checkPasscode } = await import("@/lib/server/guard");
     const was = process.env.APP_PASSCODE;
+    vi.stubEnv("PUBLIC_ACCESS", "off");
     delete process.env.APP_PASSCODE;
     vi.stubEnv("NODE_ENV", "production");
     expect(passcodeConfig().lockedInProd).toBe(true);

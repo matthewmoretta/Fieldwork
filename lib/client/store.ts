@@ -26,6 +26,8 @@ export type ServerStatus = {
   env?: EnvFlags;
   /** Which Vercel environment answered (production / preview / development), if any. */
   deployment?: "production" | "preview" | "development" | null;
+  /** "owner" when signed in with the passcode, "public" for anyone else. */
+  access?: "owner" | "public";
 };
 
 /** Does the server have a key for this service? (Reads the boolean flags; never a key.) */
@@ -50,6 +52,8 @@ export type AppState = {
   activeId: string | null;
   serverStatus: ServerStatus | null;
   passcodeNotice: "missing-prod" | "off-dev" | null;
+  /** The server lets anyone with the link in, without a passcode. */
+  publicAccess: boolean;
   resumedRun: boolean;
   storageFull: boolean;
 };
@@ -65,6 +69,7 @@ const initial: AppState = {
   activeId: null,
   serverStatus: null,
   passcodeNotice: null,
+  publicAccess: false,
   resumedRun: false,
   storageFull: false,
 };
@@ -159,8 +164,8 @@ export function aiPreflight(s: AppState = state): string | null {
   return `No AI key found for ${name}, in Settings or on the server. Add one in Settings, or set it ${where} and redeploy. Or turn Demo Mode on.`;
 }
 
-export function setEnvFlags(env: EnvFlags, provider: AiProvider | null, deployment?: ServerStatus["deployment"]) {
-  setState((s) => (s.serverStatus ? { serverStatus: { ...s.serverStatus, env, serverProvider: provider, ...(deployment !== undefined ? { deployment } : {}) } } : {}));
+export function setEnvFlags(env: EnvFlags, provider: AiProvider | null, deployment?: ServerStatus["deployment"], access?: ServerStatus["access"]) {
+  setState((s) => (s.serverStatus ? { serverStatus: { ...s.serverStatus, env, serverProvider: provider, ...(deployment !== undefined ? { deployment } : {}), ...(access ? { access } : {}) } } : {}));
 }
 
 export function isDemo(s: AppState = state) {
@@ -265,6 +270,11 @@ export function lock() {
       resumedRun: wasRunning || s.resumedRun,
     };
   });
+}
+
+/** An anonymous visitor on a public site: owner-only features are hidden. */
+export function isPublicVisitor(s: AppState = state): boolean {
+  return s.serverStatus?.access === "public";
 }
 
 export function unlock(passcode: string, serverStatus: ServerStatus) {

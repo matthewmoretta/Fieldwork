@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { checkStatus } from "@/lib/client/api";
 import { unlock } from "@/lib/client/store";
-import { Button, inputClass } from "./ui";
+import { Button, Dialog, inputClass } from "./ui";
 
 /**
  * The lock screen is a convenience only: every API route checks the passcode
@@ -62,5 +62,55 @@ export function LockScreen() {
         </p>
       </form>
     </div>
+  );
+}
+
+/** Owner sign-in on a public site: the same passcode, in a small dialog over the workspace. */
+export function OwnerSignIn({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (!code) return;
+    setBusy(true);
+    setError(null);
+    const r = await checkStatus(code);
+    setBusy(false);
+    if (r.ok && r.value.access !== "public") {
+      unlock(code, r.value);
+      setCode("");
+      onClose();
+    } else setError(!r.ok && r.error.code !== "unauthorised" ? r.error.message : "That passcode isn't right.");
+  }
+
+  return (
+    <Dialog open={open} onClose={onClose} title="Owner sign-in" width={400}>
+      <form onSubmit={onSubmit}>
+        <label htmlFor="fw-owner-passcode" className="block text-[12px] font-medium text-ink">
+          Passcode
+        </label>
+        <input
+          id="fw-owner-passcode"
+          type="password"
+          autoComplete="current-password"
+          autoFocus
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          className={`${inputClass} mt-1`}
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? "fw-owner-err" : undefined}
+        />
+        {error && (
+          <p id="fw-owner-err" role="alert" className="mt-2 text-[12.5px] text-danger">
+            {error}
+          </p>
+        )}
+        <Button type="submit" variant="primary" className="mt-5 w-full" disabled={busy || !code}>
+          {busy ? "Checking…" : "Sign in"}
+        </Button>
+      </form>
+    </Dialog>
   );
 }

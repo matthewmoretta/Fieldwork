@@ -70,41 +70,60 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE = /^\+?[\d\s().-]{7,}$/;
 const YEAR = /^(?:19[5-9]\d|20[0-4]\d)$/;
 
-type Field = keyof BatchRow;
+type Field = keyof BatchRow | "firstName" | "lastName";
+
+/**
+ * Header names seen in real exports: Salesforce, HubSpot, Raiser's Edge,
+ * calling-platform CSVs and hand-made spreadsheets. Unknown columns (IDs,
+ * addresses) are ignored.
+ */
+const HEADER_PATTERNS: [Field, RegExp][] = [
+  ["fullName", /^(full name|name|prospect( name)?|contact( name)?|constituent name|display name|preferred full name|first and last name)$/],
+  ["firstName", /^(first name|first|forename|given name|preferred name|preferred first name)$/],
+  ["lastName", /^(last name|last|surname|family name)$/],
+  ["email", /^(e ?mail|e ?mail address|email 1|work email|business email|primary email|email address 1)$/],
+  ["phone", /^(phone|phone number|direct phone|direct dial|direct line|mobile|mobile phone|mobile phone number|mobile number|tel|telephone|home phone|work phone|business phone|number)$/],
+  ["gradYear", /^(grad year|graduation year|year|class|class of|class year|preferred class year|grad)$/],
+  ["company", /^(company|company name|company ?\/ ?grad year|account|account name|organi[sz]ation|organi[sz]ation name|employer|business name|primary business name|university|uni)$/],
+  ["role", /^(role|title|job title|position|job|business title|primary business title)$/],
+];
 
 function headerField(cell: string): Field | null {
   const c = cell.toLowerCase().replace(/[^a-z/ ]/g, " ").replace(/\s+/g, " ").trim();
   if (!c || c.length > 30) return null;
-  if (/^(full name|name|prospect( name)?|contact( name)?|first and last name)$/.test(c)) return "fullName";
-  if (/^(e ?mail|email address|work email)$/.test(c)) return "email";
-  if (/^(phone|phone number|direct phone|direct dial|mobile|tel|telephone|number)$/.test(c)) return "phone";
-  if (/^(grad year|graduation year|year|class|class of|grad)$/.test(c)) return "gradYear";
-  if (/^(company|company ?\/ ?grad year|organi[sz]ation|employer|account|university|uni)$/.test(c)) return "company";
-  if (/^(role|title|job title|position|job)$/.test(c)) return "role";
+  for (const [field, re] of HEADER_PATTERNS) if (re.test(c)) return field;
   return null;
 }
 
 function looksLikeHeader(row: string[]): boolean {
   if (row.some((c) => EMAIL.test(c) || YEAR.test(c) || (PHONE.test(c) && /\d{6,}/.test(c.replace(/\D/g, ""))))) return false;
   const mapped = row.map(headerField).filter(Boolean);
-  return mapped.includes("fullName") || mapped.length >= 2;
+  return mapped.includes("fullName") || mapped.includes("firstName") || mapped.length >= 2;
 }
 
 /** Turns one header-less row into fields by recognising emails, phones and years. */
 function classify(cells: string[]): BatchRow {
   const out: BatchRow = { fullName: "", company: "", role: "", phone: "", email: "", gradYear: "" };
   const rest: string[] = [];
+  let yearSecond = false;
   cells.forEach((cell, i) => {
     if (!cell) return;
     if (i === 0) out.fullName = cell;
     else if (!out.email && EMAIL.test(cell)) out.email = cell;
-    else if (!out.gradYear && YEAR.test(cell)) out.gradYear = cell;
-    else if (!out.phone && PHONE.test(cell) && /\d{6,}/.test(cell.replace(/\D/g, ""))) out.phone = cell;
+    else if (!out.gradYear && YEAR.test(cell)) {
+      out.gradYear = cell;
+      yearSecond = i === 1;
+    } else if (!out.phone && PHONE.test(cell) && /\d{6,}/.test(cell.replace(/\D/g, ""))) out.phone = cell;
     else rest.push(cell);
   });
-  out.company = rest[0] ?? "";
-  out.role = rest[1] ?? "";
-  if (rest.length > 2) out.role = rest.slice(1).join(", ");
+  if (yearSecond) {
+    // Telethon order: Name, Grad Year, Role, … so the first text column is the role.
+    out.role = rest[0] ?? "";
+    out.company = rest.slice(1).join(", ");
+  } else {
+    out.company = rest[0] ?? "";
+    out.role = rest.slice(1).join(", ");
+  }
   return out;
 }
 
@@ -120,10 +139,16 @@ export function parseBatch(text: string): ParsedBatch {
     const map = table[0]!.map(headerField);
     rows = table.slice(1).map((cells) => {
       const r: BatchRow = { fullName: "", company: "", role: "", phone: "", email: "", gradYear: "" };
+      let first = "";
+      let last = "";
       cells.forEach((cell, i) => {
         const f = map[i];
-        if (f && !r[f]) r[f] = cell;
+        if (!f || !cell) return;
+        if (f === "firstName") first ||= cell;
+        else if (f === "lastName") last ||= cell;
+        else if (!r[f]) r[f] = cell;
       });
+      if (!r.fullName) r.fullName = [first, last].filter(Boolean).join(" ");
       // "Company/Grad Year" column: a bare year goes to gradYear.
       if (YEAR.test(r.company) && !r.gradYear) {
         r.gradYear = r.company;

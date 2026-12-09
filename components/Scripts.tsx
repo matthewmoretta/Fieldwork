@@ -98,7 +98,7 @@ function ScriptBlock({
               Reset
             </Button>
           )}
-          <CopyButton text={value} label="Copy" />
+          <CopyButton text={value} label="Copy" what={label.toLowerCase()} />
         </div>
       </div>
       {singleLine ? (

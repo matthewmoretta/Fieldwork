@@ -99,7 +99,7 @@ export function PowerHour() {
       <div>
         <h2 className="font-serif text-[20px] leading-none text-ink">Power Hour</h2>
         <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate">
-          Paste up to {MAX_BATCH} prospects (Name, {mode === "telethon" ? "Grad Year" : "Company"}, Role, Phone, Email). Headers optional; commas or tabs both work.
+          Paste up to {MAX_BATCH} prospects (Name, {mode === "telethon" ? "Grad Year" : "Company"}, Role, Phone, Email). Headers optional; commas or tabs both work, and Salesforce, HubSpot or Raiser&apos;s Edge exports paste straight in.
         </p>
       </div>
 

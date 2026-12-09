@@ -177,11 +177,11 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
                     <label htmlFor={`${uid}-subj`} className="text-[12.5px] font-semibold text-ink">
                       Follow-up email
                     </label>
-                    <CopyButton text={`${subject}\n\n${body}`} label="Copy all" />
+                    <CopyButton text={`${subject}\n\n${body}`} label="Copy all" what="of the email" />
                   </div>
                   <div className="flex gap-1.5">
                     <input id={`${uid}-subj`} className={cx(inputClass, "font-medium")} value={subject} onChange={(e) => setSubject(e.target.value)} aria-label="Email subject" />
-                    <CopyButton text={subject} label="Copy" />
+                    <CopyButton text={subject} label="Copy" what="subject" />
                   </div>
                   <textarea aria-label="Email body" rows={7} className={cx(textareaClass, "autogrow text-[13.5px] leading-[1.6]")} value={body} onChange={(e) => setBody(e.target.value)} />
                 </div>
@@ -237,7 +237,7 @@ function OutputBlock({ id, label, value, onChange, mono }: { id: string; label: 
         <label htmlFor={id} className="text-[12.5px] font-semibold text-ink">
           {label}
         </label>
-        <CopyButton text={value} />
+        <CopyButton text={value} what={label.toLowerCase()} />
       </div>
       <textarea id={id} rows={6} className={cx(textareaClass, "autogrow leading-[1.6]", mono ? "font-mono text-[12px]" : "text-[13.5px]")} value={value} onChange={(e) => onChange(e.target.value)} />
     </div>

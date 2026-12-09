@@ -293,7 +293,7 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-6">
             <div className="rounded-md border border-hairline bg-sheet p-6">
-              <SectionHead index="01" title="15-second snapshot" aside={<CopyButton text={d.snapshot} />} />
+              <SectionHead index="01" title="15-second snapshot" aside={<CopyButton text={d.snapshot} what="snapshot" />} />
               <p className="font-serif text-[19px] leading-[1.45] text-ink">{d.snapshot}</p>
             </div>
 
@@ -384,7 +384,7 @@ function ContactPill({ href, value, label }: { href: string; value: string; labe
         {value}
       </a>
       <span className="h-5 w-px bg-hairline" aria-hidden />
-      <CopyButton text={value} label="Copy" className="!h-8" />
+      <CopyButton text={value} label="Copy" what={label.toLowerCase()} className="!h-8" />
     </span>
   );
 }

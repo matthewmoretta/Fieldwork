@@ -41,3 +41,23 @@ describe("CSV export", () => {
     expect(csv).toBe('﻿"Name","Ask"\r\n"Isla","£5"\r\n');
   });
 });
+
+describe("real CRM exports (cycle 4)", () => {
+  it("joins Salesforce First Name / Last Name and maps Account Name and Title", () => {
+    const r = parseBatch("First Name,Last Name,Title,Account Name,Phone,Email\nPriya,Natarajan-Hale,VP Engineering,Halden Analytics,020 7946 0321,priya@h.example");
+    expect(r.rows[0]).toMatchObject({ fullName: "Priya Natarajan-Hale", role: "VP Engineering", company: "Halden Analytics", phone: "020 7946 0321" });
+  });
+  it("reads a HubSpot tab export", () => {
+    const r = parseBatch("First Name\tLast Name\tJob Title\tCompany Name\tMobile Phone Number\tEmail\nTom\tAchterberg\tHead of Platform\tQuillstone\t020 7946 0988\ttom@q.example");
+    expect(r.rows[0]).toMatchObject({ fullName: "Tom Achterberg", role: "Head of Platform", company: "Quillstone", phone: "020 7946 0988" });
+  });
+  it("reads a Raiser's Edge alumni export and ignores the ID column", () => {
+    const r = parseBatch("Constituent ID,Preferred Name,Surname,Class Year,Primary Business Name,Home Phone,Email Address\n10023,Isla,Brennan,2023,Larchmere Consulting,07700 900461,isla@m.example");
+    expect(r.hadHeader).toBe(true);
+    expect(r.rows[0]).toMatchObject({ fullName: "Isla Brennan", gradYear: "2023", company: "Larchmere Consulting", email: "isla@m.example" });
+  });
+  it("puts the role in the right place for header-less telethon rows (Name, Grad Year, Role)", () => {
+    const r = parseBatch("Marcus Penhallow\t2004\tFinance Director\t01632 960718\tm@m.example");
+    expect(r.rows[0]).toMatchObject({ fullName: "Marcus Penhallow", gradYear: "2004", role: "Finance Director", company: "" });
+  });
+});

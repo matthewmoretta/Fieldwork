@@ -116,3 +116,30 @@ Three-agent loop. **A** = Cold Caller (UX and copy realism), **B** = Red Team (e
 - A "Copy subject + body together" button for the cold email: email clients take them as separate fields anyway.
 
 **Gate:** build ✓ · lint ✓ · tsc ✓ · tests 62/62 ✓.
+
+---
+
+## Cycle 4 · 09/12/2026
+
+### A · Cold Caller: friction log
+1. **Real call lists come from a CRM, and Power Hour couldn't read them.** SDRs export from Salesforce or HubSpot (First Name / Last Name in separate columns, "Account Name", "Job Title"); telethon teams export from Raiser's Edge ("Preferred Name", "Surname", "Class Year", plus an ID column). Probed with realistic headers: Salesforce and HubSpot gave **0 rows**, and Raiser's Edge produced a prospect called "Constituent ID" and another called "10023".
+2. In a header-less telethon paste (Name, Grad Year, Role, …), the role landed in the company slot.
+3. The Power Hour hint didn't say which exports it accepts.
+
+### B · Red Team: bug list
+1. Computed WCAG contrast for every text/background token pair in both themes. Everything passes AA (5.8:1 to 17:1) **except placeholder text at 3.3:1 (light) and 3.6:1 (dark)**, and the placeholders carry real format hints ("2004", the LinkedIn URL shape).
+2. A keyboard-only pass through a dossier in both themes: every stop shows the accent focus ring and the order follows the reading flow. But screen readers heard a dozen identical "Copy" buttons.
+
+### C · Overseer: decisions
+**Approved and built**
+- A1: header mapping rewritten as a table of real-world column names (Salesforce, HubSpot, Raiser's Edge, calling-platform CSVs). First + last name columns are joined, and unknown columns such as IDs are ignored. 4 new tests use realistic export snippets.
+- A2: if the second column is a year, the next text column is treated as the role.
+- A3: one clause added to the existing hint ("…Salesforce, HubSpot or Raiser's Edge exports paste straight in").
+- B1: placeholders now use full slate (6.7:1 light / 6.0:1 dark).
+- B2: copy buttons have specific accessible names ("Copy cold email · body", "Copy pivot", "Copy phone"…); the visible "COPY" label is unchanged.
+
+**Vetoed**
+- Adding axe-core or Playwright as dev dependencies for automated a11y tests: new dependencies. The contrast audit and keyboard pass were done with tooling already in the sandbox.
+- A column-mapping UI ("which column is the name?"): an extra step and screen. The preview table already lets you correct any cell.
+
+**Gate:** see the commit; all four checks pass (tests 66/66).

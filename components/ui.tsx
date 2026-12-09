@@ -63,7 +63,7 @@ export function ModKey() {
 
 /* ------------------------------ Copy button ------------------------------ */
 
-export function CopyButton({ text, label = "Copy", className, size = "sm" }: { text: string; label?: string; className?: string; size?: Size }) {
+export function CopyButton({ text, label = "Copy", what, className, size = "sm" }: { text: string; label?: string; what?: string; className?: string; size?: Size }) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -87,7 +87,7 @@ export function CopyButton({ text, label = "Copy", className, size = "sm" }: { t
     timer.current = setTimeout(() => setCopied(false), 1600);
   }, [text]);
   return (
-    <Button size={size} variant="ghost" onClick={onCopy} className={cx("font-mono !text-[11px] uppercase tracking-wide", copied && "!text-accent-text", className)} aria-label={copied ? "Copied" : `${label}`}>
+    <Button size={size} variant="ghost" onClick={onCopy} className={cx("font-mono !text-[11px] uppercase tracking-wide", copied && "!text-accent-text", className)} aria-label={copied ? "Copied" : what ? `${label} ${what}` : label}>
       <span aria-live="polite">{copied ? "Copied ✓" : label}</span>
     </Button>
   );
@@ -140,10 +140,10 @@ export function Field({
 }
 
 export const inputClass =
-  "h-9 w-full rounded-sm border border-hairline-strong bg-sheet px-2.5 text-[13.5px] text-ink placeholder:text-slate/70 focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0";
+  "h-9 w-full rounded-sm border border-hairline-strong bg-sheet px-2.5 text-[13.5px] text-ink placeholder:text-slate focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0";
 
 export const textareaClass =
-  "w-full rounded-sm border border-hairline-strong bg-sheet px-2.5 py-2 text-[13.5px] leading-relaxed text-ink placeholder:text-slate/70 focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0";
+  "w-full rounded-sm border border-hairline-strong bg-sheet px-2.5 py-2 text-[13.5px] leading-relaxed text-ink placeholder:text-slate focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0";
 
 /* --------------------------- Dialog and drawer --------------------------- */
 

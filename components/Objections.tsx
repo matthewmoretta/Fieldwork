@@ -64,7 +64,7 @@ export function Objections({ d }: { d: Dossier }) {
           {current ? (
             <div className="fw-in flex items-start gap-4 rounded-sm border-l-2 border-accent bg-accent-soft/60 px-4 py-3.5">
               <p className="flex-1 font-serif text-[18px] leading-[1.5] text-ink">{current.pivot}</p>
-              <CopyButton text={current.pivot} />
+              <CopyButton text={current.pivot} what="pivot" />
             </div>
           ) : (
             <p className="text-[12.5px] text-slate">Tap an objection when you hear it. The pivot appears here.</p>

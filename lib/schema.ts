@@ -31,7 +31,7 @@ export const ProspectInputSchema = z.object({
   email: short(160).optional().default(""),
   clue: short(300).optional().default(""),
   // Not capped by zod: the server truncates over-long pastes and says so.
-  pastedNotes: z.string().max(500_000).optional().default(""),
+  pastedNotes: z.string().max(500_000, "That paste is enormous (over 500,000 characters). Paste just the profile or notes you need.").optional().default(""),
 });
 export type ProspectInput = z.infer<typeof ProspectInputSchema>;
 

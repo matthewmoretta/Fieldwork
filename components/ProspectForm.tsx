@@ -59,6 +59,9 @@ export function ProspectForm() {
     const rec = createRecord(p, { callerName: s.settings.callerName, offering: s.settings.offering[mode] }, "single");
     addRecords([rec]);
     setActive(rec.id);
+    // Ready for the next prospect straight away; this one's details live on its record.
+    setDrafts((all) => ({ ...all, [mode]: { ...EMPTY } }));
+    setExpanded(false);
     setBusy(true);
     try {
       await researchRecord(rec.id, { retry: false });

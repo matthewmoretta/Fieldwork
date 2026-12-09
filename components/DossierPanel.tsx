@@ -6,7 +6,7 @@ import type { ProspectRecord, Status } from "@/lib/client/types";
 import { STATUSES } from "@/lib/client/types";
 import { isDemo, nextProspectId, setActive, setStatus, updateRecord, useStore } from "@/lib/client/store";
 import { researchRecord } from "@/lib/client/runner";
-import { displaySourceDate, domainOf, formatUkDateTime } from "@/lib/text";
+import { displaySourceDate, domainOf, formatUkDateTime, safeHref } from "@/lib/text";
 import { Badge, Button, CopyButton, Kbd, SectionHead, Spinner, cx, inputClass } from "./ui";
 import { StatusTag } from "./QueueList";
 import { Scripts } from "./Scripts";
@@ -132,7 +132,7 @@ function FailedOrQueued({ rec }: { rec: ProspectRecord }) {
           {rec.error.message}
         </p>
       ) : (
-        <p className="mt-5 text-[13px] text-slate">Waiting in the queue.</p>
+        <p className="mt-5 text-[13px] text-slate">Not researched yet.</p>
       )}
       <div className="mt-5 flex gap-2">
         <Button
@@ -234,7 +234,7 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
             {(phone || email) && (
               <div className="mt-4 flex flex-wrap gap-2">
                 {phone && <ContactPill href={`tel:${phone.replace(/[^\d+]/g, "")}`} value={phone} label="Phone" />}
-                {email && <ContactPill href={`mailto:${email}`} value={email} label="Email" />}
+                {email && <ContactPill href={`mailto:${encodeURIComponent(email).replace("%40", "@")}`} value={email} label="Email" />}
               </div>
             )}
           </div>
@@ -313,7 +313,7 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
                       <p className="mt-1.5 font-mono text-[11px] text-slate">
                         {h.sourceUrl ? (
                           <>
-                            <a href={h.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-accent-text underline decoration-hairline-strong underline-offset-2 hover:decoration-current">
+                            <a href={safeHref(h.sourceUrl)} target="_blank" rel="noopener noreferrer" className="text-accent-text underline decoration-hairline-strong underline-offset-2 hover:decoration-current">
                               {h.sourceTitle || domainOf(h.sourceUrl)}
                             </a>
                             <span> · {domainOf(h.sourceUrl)}</span>
@@ -402,7 +402,7 @@ function FactsAndInferences({ d }: { d: DossierT }) {
               {f.sourceUrl === "pasted-notes" ? (
                 <span className="font-mono text-[10.5px] text-slate">[your notes]</span>
               ) : (
-                <a href={f.sourceUrl} target="_blank" rel="noopener noreferrer" className="font-mono text-[10.5px] text-accent-text underline decoration-hairline-strong underline-offset-2">
+                <a href={safeHref(f.sourceUrl)} target="_blank" rel="noopener noreferrer" className="font-mono text-[10.5px] text-accent-text underline decoration-hairline-strong underline-offset-2">
                   [{domainOf(f.sourceUrl)}
                   {f.sourceDate ? ` · ${displaySourceDate(f.sourceDate)}` : ""}]
                 </a>
@@ -439,7 +439,7 @@ function SourceList({ d }: { d: DossierT }) {
         {d.meta.sources.map((s) => (
           <li key={s.url} className="flex gap-2">
             <span className="w-24 shrink-0 font-mono text-[10.5px] text-slate">{s.pageAge ? displaySourceDate(s.pageAge) : "undated"}</span>
-            <a href={s.url} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-ink underline decoration-hairline-strong underline-offset-2 hover:decoration-current">
+            <a href={safeHref(s.url)} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-ink underline decoration-hairline-strong underline-offset-2 hover:decoration-current">
               {s.title || s.url}
             </a>
           </li>

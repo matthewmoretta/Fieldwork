@@ -202,6 +202,17 @@ export function personalise(text: string, name: string): string {
   return text.replace(/\[(?:caller name|your name|caller|name of caller)\]/gi, n);
 }
 
+/** Returns the URL only if it's http(s); anything else (javascript:, data:) becomes undefined. */
+export function safeHref(url: string | null | undefined): string | undefined {
+  if (!url) return undefined;
+  try {
+    const u = new URL(url);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function domainOf(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, "");

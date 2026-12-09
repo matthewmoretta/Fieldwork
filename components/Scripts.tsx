@@ -41,20 +41,30 @@ function ScriptBlock({
     setValue(saved ?? original);
   }
 
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  // Debounced save. On unmount (switching prospect, Save & next) any pending edit is saved, not dropped.
+  const pending = useRef<(() => void) | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+      pending.current?.();
+    },
+    [],
+  );
 
   const commit = (v: string) => {
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      updateRecord(rec.id, (r) => {
+    const id = rec.id;
+    const save = () => {
+      pending.current = null;
+      updateRecord(id, (r) => {
         const edits = { ...r.edits };
         if (v === original) delete edits[field];
         else edits[field] = v;
         return { edits };
       });
-    }, 400);
+    };
+    pending.current = save;
+    timer.current = setTimeout(save, 400);
   };
 
   const count = counter ? (counter.kind === "words" ? countWords(value) : countChars(value)) : 0;

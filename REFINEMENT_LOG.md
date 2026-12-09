@@ -83,3 +83,36 @@ Three-agent loop. **A** = Cold Caller (UX and copy realism), **B** = Red Team (e
 - A "rehearse mode" that reads scripts aloud with text-to-speech: scope creep.
 
 **Gate:** build ✓ · lint ✓ · tsc ✓ · tests 59/59 ✓. Verified in Chrome: the ask hint renders under the transition; with Demo off and no key, Power Hour fails cleanly ("2 of 2 done, 2 failed") and shows Retry failed; no page errors.
+
+---
+
+## Cycle 3 · 09/12/2026
+
+### A · Cold Caller: friction log
+1. After a single lookup the form keeps the last prospect's eight fields, so before the next one you clear each by hand. That's the biggest time sink between single calls.
+2. A prospect left unresearched by a refresh says "Waiting in the queue" even when it was never in a queue.
+
+### B · Red Team: bug list
+1. **Script edits could be lost.** Each script block saves 400ms after you stop typing, and its cleanup *cancelled* that pending save. If the block unmounted inside the window (e.g. the next prospect was still "Researching"), the edit vanished. Reproduced, fixed, and verified in Chrome by editing and immediately pressing Next prospect.
+2. Source links from search results and stored records went straight into `href`. Anthropic returns http(s), but a tampered or corrupted record could carry `javascript:`. Now defence in depth.
+3. No Content-Security-Policy. The page holds an API key (if saved in Settings), so anything injected could send it elsewhere.
+4. A paste over 500,000 characters produced zod's raw "Too big: expected string to have <=500000 characters".
+5. Debrief notes over the server's 6,000-character limit were rejected silently (falling back to the template), with no limit shown in the textarea.
+6. Checked and fine: no `dangerouslySetInnerHTML` except the static theme script; all external links use `rel="noopener noreferrer"`; the runner can't double-process a prospect (Cycle 1 guard).
+
+### C · Overseer: decisions
+**Approved and built**
+- A1: the form clears as soon as a lookup starts. The prospect's details live on its record (Try again and "Wrong person? Re-run" still work), and ⌘K puts you straight back in the name field.
+- A2: wording changed to "Not researched yet."
+- B1: a pending edit is now flushed on unmount, not dropped.
+- B2: `safeHref()` lets only http(s) URLs into an `href`; the email `mailto:` is encoded.
+- B3: a production-only CSP: `connect-src 'self'` (the page can only talk to its own server), `frame-ancestors 'none'`, `object-src 'none'`, `base-uri` and `form-action` locked to self. Verified: header served, zero console errors, full demo flow works.
+- B4: a plain-English message for absurd pastes. B5: `maxLength={6000}` on debrief notes.
+- 3 new tests: `safeHref`, the CSP header in production, the paste-limit message.
+
+**Vetoed**
+- Nonce-based CSP (dropping `'unsafe-inline'` for scripts): needs middleware and makes every page dynamic. With `connect-src 'self'`, exfiltration is already blocked, which is the threat that matters here.
+- Letting a second single lookup start while one is still running: doubles the cost if the caller is impatient, and the queue already covers batch work.
+- A "Copy subject + body together" button for the cold email: email clients take them as separate fields anyway.
+
+**Gate:** build ✓ · lint ✓ · tsc ✓ · tests 62/62 ✓.

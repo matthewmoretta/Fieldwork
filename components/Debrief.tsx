@@ -139,6 +139,7 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
               className={cx(textareaClass, "font-mono text-[12.5px]")}
               placeholder={"- loved the orchestra, played cello 01–04\n- happy to give £20/month\n- prefers email"}
               value={notes}
+              maxLength={6000}
               onChange={(e) => setNotes(e.target.value)}
             />
           </div>

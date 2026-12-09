@@ -1,12 +1,15 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { testKey, testService } from "@/lib/client/api";
-import { aiConfigured, isDemo, updateSettings, useStore } from "@/lib/client/store";
+import { useEffect, useState, type ReactNode } from "react";
+import { refreshEnvStatus, testKey, testService } from "@/lib/client/api";
+import { aiConfigured, effectiveProvider, isDemo, updateSettings, useStore } from "@/lib/client/store";
 import type { AiProvider, Settings } from "@/lib/client/types";
+import type { EnvFlags } from "@/lib/schema";
 import { Button, Dialog, Field, cx, inputClass } from "./ui";
 
 type ServiceName = Parameters<typeof testService>[0];
+
+const NO_ENV: EnvFlags = { anthropic: false, gemini: false, openai: false, tavily: false, exa: false, brave: false, apollo: false, prospeo: false, hunter: false, lusha: false, companiesHouse: false };
 
 function Section({ title, summary, children, open }: { title: string; summary: string; children: ReactNode; open?: boolean }) {
   return (
@@ -63,14 +66,28 @@ function KeyField({
   const [busy, setBusy] = useState(false);
   return (
     <div className="flex flex-col gap-1">
-      <Field label={label} htmlFor={id} hint={value ? "saved in this browser" : serverHas ? "using server key" : "not set"}>
+      <Field
+        label={label}
+        htmlFor={id}
+        hint={
+          value ? (
+            serverHas ? "browser key (overrides env)" : "saved in this browser"
+          ) : serverHas ? (
+            <span className="rounded-xs bg-accent-soft px-1.5 py-0.5 text-accent-text" title="A key is set in the server's environment variables (process.env). Its value is never sent to the browser.">
+              env fallback
+            </span>
+          ) : (
+            "not set"
+          )
+        }
+      >
         <div className="flex gap-1.5">
           <input
             id={id}
             type={show ? "text" : "password"}
             autoComplete="off"
             spellCheck={false}
-            placeholder={serverHas ? "Leave blank to use the server's key" : placeholder}
+            placeholder={serverHas ? "Blank = use the server's env key" : placeholder}
             className={cx(inputClass, "font-mono text-[12.5px]")}
             value={value}
             onChange={(e) => {
@@ -124,6 +141,14 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
   const [show, setShow] = useState(false);
   const [test, setTest] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState(false);
+  // Server env-key flags (booleans only), from the latest status or env-status call.
+  const env = useStore((x) => x.serverStatus?.env) ?? NO_ENV;
+  const provider = useStore((x) => effectiveProvider(x));
+
+  // Re-read the server's env flags whenever Settings opens (picks up new Vercel variables after a redeploy).
+  useEffect(() => {
+    if (open) void refreshEnvStatus();
+  }, [open]);
 
   async function runTest() {
     setTesting(true);
@@ -136,10 +161,9 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
     }
   }
 
-  const provider: AiProvider | null = s.aiProvider;
   const demoChoice = s.demo === null ? "auto" : s.demo ? "on" : "off";
-  const searchCount = [s.tavilyKey || server?.serverSearch?.includes("Tavily"), s.exaKey || server?.serverSearch?.includes("Exa"), s.braveKey || server?.serverSearch?.includes("Brave")].filter(Boolean).length;
-  const dbCount = new Set([...[s.apolloKey && "Apollo", s.prospeoKey && "Prospeo", s.hunterKey && "Hunter", s.lushaKey && "Lusha"].filter(Boolean), ...(server?.serverDatabases ?? [])]).size;
+  const searchCount = [s.tavilyKey || env.tavily, s.exaKey || env.exa, s.braveKey || env.brave].filter(Boolean).length;
+  const dbCount = [s.apolloKey || env.apollo, s.prospeoKey || env.prospeo, s.hunterKey || env.hunter, s.lushaKey || env.lusha].filter(Boolean).length;
   const providerLabel = provider === "gemini" ? "Gemini" : provider === "openai" ? "Groq / OpenRouter" : provider === "anthropic" ? "Claude" : "Auto";
 
   return (
@@ -164,7 +188,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
         <Section title="AI engine" summary={`${providerLabel} · ${configured ? "ready" : "no key"}`} open>
           <Segmented<AiProvider | null>
             label="AI provider"
-            value={provider}
+            value={s.aiProvider}
             onChange={(v) => {
               setTest(null);
               updateSettings({ aiProvider: v });
@@ -177,8 +201,10 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
             ]}
           />
           <p className="text-[11.5px] leading-relaxed text-slate">
-            {provider === null
-              ? "Auto uses the first provider with a key: Claude, then Gemini, then Groq / OpenRouter."
+            {s.aiProvider === null && provider
+              ? `Auto: the server's AI_PROVIDER picks ${provider === "gemini" ? "Gemini" : provider === "openai" ? "Groq / OpenRouter" : "Claude"}.`
+              : provider === null
+              ? "Auto uses the first provider with a key (in Settings or on the server): Claude, then Gemini, then Groq / OpenRouter."
               : provider === "anthropic"
                 ? "Claude runs its own web searches. Paid per use."
                 : "Free tiers have no built-in web search, so Fieldwork runs the searches itself with the free search keys below."}
@@ -186,7 +212,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
 
           {(provider === "gemini" || provider === null) && (
             <>
-              <KeyField id="fw-gemini" label="Gemini API key (Google AI Studio)" value={s.geminiKey} field="geminiKey" placeholder="AIza…" show={show} serverHas={server?.hasServerGemini} hint="Free at aistudio.google.com → Get API key." />
+              <KeyField id="fw-gemini" label="Gemini API key (Google AI Studio)" value={s.geminiKey} field="geminiKey" placeholder="AIza…" show={show} serverHas={env.gemini} hint="Free at aistudio.google.com → Get API key." />
               <Field label="Gemini model" htmlFor="fw-gemini-model">
                 <div className="flex flex-wrap items-center gap-1.5">
                   <input id="fw-gemini-model" className={cx(inputClass, "w-56 font-mono text-[12.5px]")} placeholder="gemini-2.5-flash" value={s.geminiModel} onChange={(e) => updateSettings({ geminiModel: e.target.value.trim() })} />
@@ -212,7 +238,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
                   ))}
                 </div>
               </Field>
-              <KeyField id="fw-oa-key" label="API key" value={s.openaiKey} field="openaiKey" placeholder="gsk_… or sk-or-…" show={show} serverHas={server?.hasServerOpenAI} />
+              <KeyField id="fw-oa-key" label="API key" value={s.openaiKey} field="openaiKey" placeholder="gsk_… or sk-or-…" show={show} serverHas={env.openai} />
               <Field label="Model" htmlFor="fw-oa-model">
                 <input id="fw-oa-model" className={cx(inputClass, "font-mono text-[12.5px]")} placeholder="llama-3.3-70b-versatile" value={s.openaiModel} onChange={(e) => updateSettings({ openaiModel: e.target.value.trim() })} />
               </Field>
@@ -221,7 +247,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
 
           {(provider === "anthropic" || provider === null) && (
             <>
-              <KeyField id="fw-key" label="Anthropic API key" value={s.apiKey} field="apiKey" placeholder="sk-ant-…" show={show} serverHas={server?.hasServerKey} />
+              <KeyField id="fw-key" label="Anthropic API key" value={s.apiKey} field="apiKey" placeholder="sk-ant-…" show={show} serverHas={env.anthropic} />
               <Field label="Claude model" htmlFor="fw-model" hint={`server default: ${server?.serverModel ?? "claude-sonnet-5-5"}`}>
                 <input id="fw-model" className={cx(inputClass, "font-mono text-[12.5px]")} placeholder="claude-sonnet-5-5" value={s.model} onChange={(e) => updateSettings({ model: e.target.value.trim() })} />
               </Field>
@@ -240,23 +266,23 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
 
         <Section title="Free web search" summary={`${searchCount} of 3 set`}>
           <p className="text-[11.5px] leading-relaxed text-slate">Used with Gemini and Groq / OpenRouter. Every engine with a key runs at the same time; results are merged, tagged by engine and link-checked. Each Test uses one search.</p>
-          <KeyField id="fw-tavily" label="Tavily" value={s.tavilyKey} field="tavilyKey" placeholder="tvly-…" show={show} service="Tavily" serverHas={server?.serverSearch?.includes("Tavily")} hint="1,000 free searches a month at tavily.com." />
-          <KeyField id="fw-exa" label="Exa" value={s.exaKey} field="exaKey" placeholder="Exa API key" show={show} service="Exa" serverHas={server?.serverSearch?.includes("Exa")} hint="Semantic search: best for podcasts, Substack and speaker bios." />
-          <KeyField id="fw-brave" label="Brave Search" value={s.braveKey} field="braveKey" placeholder="Brave subscription token" show={show} service="Brave" serverHas={server?.serverSearch?.includes("Brave")} hint="Independent index; good for UK company pages." />
+          <KeyField id="fw-tavily" label="Tavily" value={s.tavilyKey} field="tavilyKey" placeholder="tvly-…" show={show} service="Tavily" serverHas={env.tavily} hint="1,000 free searches a month at tavily.com." />
+          <KeyField id="fw-exa" label="Exa" value={s.exaKey} field="exaKey" placeholder="Exa API key" show={show} service="Exa" serverHas={env.exa} hint="Semantic search: best for podcasts, Substack and speaker bios." />
+          <KeyField id="fw-brave" label="Brave Search" value={s.braveKey} field="braveKey" placeholder="Brave subscription token" show={show} service="Brave" serverHas={env.brave} hint="Independent index; good for UK company pages." />
         </Section>
 
-        <Section title="UK Companies House" summary={s.companiesHouseKey || server?.hasServerCompaniesHouseKey ? "set" : "not set (web fallback)"}>
-          <KeyField id="fw-ch" label="Companies House API key" value={s.companiesHouseKey} field="companiesHouseKey" placeholder="REST API key" show={show} service="CompaniesHouse" serverHas={server?.hasServerCompaniesHouseKey} hint="Free at developer.company-information.service.gov.uk. Without it, Fieldwork searches the Companies House website." />
+        <Section title="UK Companies House" summary={s.companiesHouseKey ? "set" : env.companiesHouse ? "env fallback" : "not set (web fallback)"}>
+          <KeyField id="fw-ch" label="Companies House API key" value={s.companiesHouseKey} field="companiesHouseKey" placeholder="REST API key" show={show} service="CompaniesHouse" serverHas={env.companiesHouse} hint="Free at developer.company-information.service.gov.uk. Without it, Fieldwork searches the Companies House website." />
         </Section>
 
         <Section title="B2B contact databases" summary={`${dbCount} of 4 set`}>
           <p className="text-[11.5px] leading-relaxed text-slate">
             The Overseer cross-checks these against your extension paste, public search snippets and MX checks. Lookups spend each provider&apos;s credits, so they run only when you press <em>Check databases</em> on a dossier, unless auto-enrich is on. Test buttons use free account checks where the provider has one.
           </p>
-          <KeyField id="fw-apollo" label="Apollo.io" value={s.apolloKey} field="apolloKey" placeholder="Apollo API key" show={show} service="Apollo" serverHas={server?.serverDatabases?.includes("Apollo")} hint="Work email, employment history and company line. Apollo only sends mobiles by webhook, so they come from your extension paste." />
-          <KeyField id="fw-prospeo" label="Prospeo" value={s.prospeoKey} field="prospeoKey" placeholder="Prospeo X-KEY" show={show} service="Prospeo" serverHas={server?.serverDatabases?.includes("Prospeo")} hint="Email and mobile. Mobile reveals cost 10 credits." />
-          <KeyField id="fw-hunter" label="Hunter.io" value={s.hunterKey} field="hunterKey" placeholder="Hunter API key" show={show} service="Hunter" serverHas={server?.serverDatabases?.includes("Hunter")} hint="Email finder, plus the verifier for catch-all detection (half a credit each)." />
-          <KeyField id="fw-lusha" label="Lusha" value={s.lushaKey} field="lushaKey" placeholder="Lusha api_key" show={show} service="Lusha" serverHas={server?.serverDatabases?.includes("Lusha")} hint="Email and phone, with do-not-call flags (honoured)." />
+          <KeyField id="fw-apollo" label="Apollo.io" value={s.apolloKey} field="apolloKey" placeholder="Apollo API key" show={show} service="Apollo" serverHas={env.apollo} hint="Work email, employment history and company line. Apollo only sends mobiles by webhook, so they come from your extension paste." />
+          <KeyField id="fw-prospeo" label="Prospeo" value={s.prospeoKey} field="prospeoKey" placeholder="Prospeo X-KEY" show={show} service="Prospeo" serverHas={env.prospeo} hint="Email and mobile. Mobile reveals cost 10 credits." />
+          <KeyField id="fw-hunter" label="Hunter.io" value={s.hunterKey} field="hunterKey" placeholder="Hunter API key" show={show} service="Hunter" serverHas={env.hunter} hint="Email finder, plus the verifier for catch-all detection (half a credit each)." />
+          <KeyField id="fw-lusha" label="Lusha" value={s.lushaKey} field="lushaKey" placeholder="Lusha api_key" show={show} service="Lusha" serverHas={env.lusha} hint="Email and phone, with do-not-call flags (honoured)." />
           <label className="flex items-start gap-2 text-[12.5px] text-ink">
             <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent)]" checked={s.autoEnrich} onChange={(e) => updateSettings({ autoEnrich: e.target.checked })} />
             <span>

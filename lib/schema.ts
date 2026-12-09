@@ -416,6 +416,12 @@ export const DebriefResponseSchema = z.union([
 
 /* Status / key test */
 
+/** v3: which services have a server-side key. Booleans only. */
+export const ENV_SERVICES = ["anthropic", "gemini", "openai", "tavily", "exa", "brave", "apollo", "prospeo", "hunter", "lusha", "companiesHouse"] as const;
+export const EnvFlagsSchema = z.object(Object.fromEntries(ENV_SERVICES.map((s) => [s, z.boolean().default(false)])) as Record<(typeof ENV_SERVICES)[number], z.ZodDefault<z.ZodBoolean>>);
+export type EnvFlags = z.infer<typeof EnvFlagsSchema>;
+export const EnvStatusResponseSchema = z.union([z.object({ ok: z.literal(true), env: EnvFlagsSchema, provider: z.enum(["anthropic", "gemini", "openai"]).nullable() }), ApiErrorSchema]);
+
 export const StatusResponseSchema = z.object({
   ok: z.literal(true),
   hasServerKey: z.boolean(),
@@ -425,6 +431,7 @@ export const StatusResponseSchema = z.object({
   serverProvider: z.string().nullable().optional().default(null),
   serverSearch: z.array(z.string()).optional().default([]),
   serverDatabases: z.array(z.string()).optional().default([]),
+  env: EnvFlagsSchema.optional(),
   serverModel: z.string(),
 });
 

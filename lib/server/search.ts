@@ -2,6 +2,7 @@ import "server-only";
 import type { Mode, ProspectInput } from "@/lib/schema";
 import { normaliseUrl } from "@/lib/text";
 import { guessCompany } from "./companiesHouse";
+import { keyFrom } from "./env";
 
 /**
  * The free search trio for AI providers without built-in web search
@@ -22,13 +23,12 @@ export type SearchHit = { url: string; title: string; snippet: string; date: str
 export type EngineStatus = { engine: Engine; status: "ok" | "error" | "not-configured"; results: number; message: string };
 export type Query = { id: string; text: string; purpose: "identity" | "podcasts" | "writing" | "catalysts" | "companies-house" | "company"; prefer: Engine[] };
 
+/** Browser key first, then process.env (BRAVE_API_KEY is accepted as an alias). */
 export function resolveSearchKeys(req: Request): SearchKeys {
-  const h = (k: string) => req.headers.get(k)?.trim() || "";
-  const env = (k: string) => process.env[k]?.trim() || "";
   const keys: SearchKeys = {};
-  const t = h("x-tavily-key") || env("TAVILY_API_KEY");
-  const e = h("x-exa-key") || env("EXA_API_KEY");
-  const b = h("x-brave-key") || env("BRAVE_SEARCH_API_KEY");
+  const t = keyFrom(req, "x-tavily-key", "tavily");
+  const e = keyFrom(req, "x-exa-key", "exa");
+  const b = keyFrom(req, "x-brave-key", "brave");
   if (t) keys.Tavily = t;
   if (e) keys.Exa = e;
   if (b) keys.Brave = b;

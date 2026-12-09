@@ -1,6 +1,6 @@
 import { DebriefRequestSchema } from "@/lib/schema";
 import { errorResponse, guard, okResponse, readJson } from "@/lib/server/guard";
-import { resolveLlm, validateLlm } from "@/lib/server/llm";
+import { missingLlmMessage, resolveLlm, validateLlm } from "@/lib/server/llm";
 import { createDeadline, FieldworkError } from "@/lib/server/anthropic";
 import { aiDebrief } from "@/lib/server/debrief";
 
@@ -22,7 +22,7 @@ export async function POST(req: Request) {
   if (!parsed.success) return errorResponse("bad_request", parsed.error.issues[0]?.message ?? "Invalid debrief.");
 
   const llm = resolveLlm(req);
-  if (!llm) return errorResponse("no_api_key", "No AI key found. Demo Mode formats notes offline.");
+  if (!llm) return errorResponse("no_api_key", missingLlmMessage(req));
   const bad = validateLlm(llm);
   if (bad) return errorResponse(bad.code, bad.message);
 

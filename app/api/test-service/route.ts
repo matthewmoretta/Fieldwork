@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { errorResponse, guard, okResponse, readJson, resolveCompaniesHouseKey } from "@/lib/server/guard";
-import { resolveDbKeys, testService, type Service } from "@/lib/server/b2bFetch";
+import { resolveDbKeys, testService, type TestableService } from "@/lib/server/b2bFetch";
 import { resolveSearchKeys } from "@/lib/server/search";
 
 // See app/api/research/route.ts for notes on this limit.
@@ -21,10 +21,10 @@ export async function POST(req: Request) {
   }
   const parsed = Body.safeParse(body);
   if (!parsed.success) return errorResponse("bad_request", "Unknown service.");
-  const service = parsed.data.service as Service;
+  const service = parsed.data.service as TestableService;
   const keys: Record<string, string | undefined> = { ...resolveDbKeys(req), ...resolveSearchKeys(req), CompaniesHouse: resolveCompaniesHouseKey(req) || undefined };
   const key = keys[service];
-  if (!key) return errorResponse("no_api_key", "No key saved for this service.");
+  if (!key) return errorResponse("no_api_key", "No key for this service: paste one in Settings, or set it in Vercel and redeploy.");
   const r = await testService(service, key);
   return okResponse({ passed: r.ok, message: r.message });
 }

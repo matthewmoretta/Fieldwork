@@ -4,6 +4,8 @@ import { z } from "zod";
 import {
   ApiErrorSchema,
   CorporateFootprintSchema,
+  EnvStatusResponseSchema,
+  type EnvFlags,
   type CorporateFootprint,
   DebriefResponseSchema,
   ResearchResponseSchema,
@@ -18,7 +20,7 @@ import {
 } from "@/lib/schema";
 import { pickFixture } from "@/lib/fixtures/demo";
 import { templateDebrief } from "@/lib/debrief/templates";
-import { getState, isDemo, lock } from "./store";
+import { getState, isDemo, lock, setEnvFlags } from "./store";
 import type { DbStatusLine, Enrichment, ProspectRecord } from "./types";
 import type { OverseerResult } from "@/lib/overseer";
 import { domainMatchesCompany } from "@/lib/overseer";
@@ -93,7 +95,7 @@ async function call<T>(path: string, body: unknown, schema: { safeParse: (v: unk
 }
 
 export async function checkStatus(passcode: string) {
-  return call<{ hasServerKey: boolean; serverModel: string; hasServerCompaniesHouseKey: boolean; hasServerGemini: boolean; hasServerOpenAI: boolean; serverProvider: string | null; serverSearch: string[]; serverDatabases: string[] }>("/api/status", {}, StatusResponseSchema, { passcode });
+  return call<{ hasServerKey: boolean; serverModel: string; hasServerCompaniesHouseKey: boolean; hasServerGemini: boolean; hasServerOpenAI: boolean; serverProvider: string | null; serverSearch: string[]; serverDatabases: string[]; env?: EnvFlags }>("/api/status", {}, StatusResponseSchema, { passcode });
 }
 
 export async function fetchConfig(): Promise<{ passcodeMissingInProduction: boolean; passcodeOffInDevelopment: boolean }> {
@@ -257,4 +259,11 @@ export async function enrichContact(rec: ProspectRecord, useDatabases: boolean):
 function guessCompanyClient(roleCompany: string | undefined): string | null {
   const parts = (roleCompany ?? "").split(/\s+at\s+|\s*@\s*|\s*,\s*|\s+\|\s+/i).map((x) => x.trim()).filter(Boolean);
   return parts.length >= 2 ? parts[parts.length - 1]! : null;
+}
+
+/** Refreshes the server's env-key flags (booleans only). Called whenever Settings opens. */
+export async function refreshEnvStatus(): Promise<boolean> {
+  const r = await call<{ env: EnvFlags; provider: "anthropic" | "gemini" | "openai" | null }>("/api/env-status", {}, EnvStatusResponseSchema);
+  if (r.ok) setEnvFlags(r.value.env, r.value.provider);
+  return r.ok;
 }

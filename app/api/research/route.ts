@@ -1,6 +1,6 @@
 import { ResearchRequestSchema, hasAnchor } from "@/lib/schema";
 import { errorResponse, guard, okResponse, readJson, resolveCompaniesHouseKey } from "@/lib/server/guard";
-import { resolveLlm, validateLlm } from "@/lib/server/llm";
+import { missingLlmMessage, resolveLlm, validateLlm } from "@/lib/server/llm";
 import { resolveSearchKeys } from "@/lib/server/search";
 import { makeChGet } from "@/lib/server/companiesHouse";
 import { createDeadline, FieldworkError, makeClient } from "@/lib/server/anthropic";
@@ -32,7 +32,7 @@ export async function POST(req: Request) {
   }
 
   const llm = resolveLlm(req);
-  if (!llm) return errorResponse("no_api_key", "No AI key found. Add one in Settings (Gemini's free tier works), or turn on Demo Mode.");
+  if (!llm) return errorResponse("no_api_key", missingLlmMessage(req));
   const bad = validateLlm(llm);
   if (bad) return errorResponse(bad.code, bad.message);
 

@@ -3,7 +3,7 @@
 import { useMemo, useState, type KeyboardEvent } from "react";
 import { MAX_BATCH, parseBatch, rowToRoleCompany, type BatchRow } from "@/lib/csv";
 import { ProspectInputSchema } from "@/lib/schema";
-import { addRecords, createRecord, getState, setState, updateRecord, useStore } from "@/lib/client/store";
+import { addRecords, aiPreflight, createRecord, getState, setState, updateRecord, useStore } from "@/lib/client/store";
 import { cancelRun, pauseRun, startRun } from "@/lib/client/runner";
 import { Button, Kbd, ModKey, cx, inputClass, textareaClass } from "./ui";
 
@@ -49,6 +49,11 @@ export function PowerHour() {
 
   function addAndRun() {
     if (!rows?.length || bare > 0) return;
+    const missingKey = aiPreflight();
+    if (missingKey) {
+      setNotice(missingKey);
+      return;
+    }
     const s = getState();
     const ctx = { callerName: s.settings.callerName, offering: s.settings.offering[mode] };
     const created = rows

@@ -1,6 +1,6 @@
 import { errorResponse, guard, okResponse } from "@/lib/server/guard";
 import { FieldworkError } from "@/lib/server/anthropic";
-import { resolveLlm, testLlm, validateLlm } from "@/lib/server/llm";
+import { missingLlmMessage, resolveLlm, testLlm, validateLlm } from "@/lib/server/llm";
 
 // See app/api/research/route.ts for notes on this limit.
 export const maxDuration = 60;
@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   if (blocked) return blocked;
 
   const llm = resolveLlm(req);
-  if (!llm) return errorResponse("no_api_key", "No key to test for the selected provider. Paste one into Settings, or set it in your environment variables.");
+  if (!llm) return errorResponse("no_api_key", missingLlmMessage(req));
   const bad = validateLlm(llm);
   if (bad) return errorResponse(bad.code, bad.message);
 

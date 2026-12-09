@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 import type { Mode, ProspectInput, CallerContext, Dossier } from "@/lib/schema";
-import type { CallLog, ProspectRecord, QueueState, Settings, Status } from "./types";
+import type { AiProvider, CallLog, ProspectRecord, QueueState, Settings, Status } from "./types";
+import type { EnvFlags } from "@/lib/schema";
 import { DEFAULT_SETTINGS } from "./types";
 import * as persist from "./persist";
 
@@ -21,7 +22,20 @@ export type ServerStatus = {
   serverProvider?: string | null;
   serverSearch?: string[];
   serverDatabases?: string[];
+  /** Booleans: which services have a key in the server's environment. */
+  env?: EnvFlags;
 };
+
+/** Does the server have a key for this service? (Reads the boolean flags; never a key.) */
+export function envHas(s: AppState, service: keyof EnvFlags): boolean {
+  return Boolean(s.serverStatus?.env?.[service]);
+}
+
+/** The provider that will actually be used: the browser's choice, then the server's AI_PROVIDER, else automatic. */
+export function effectiveProvider(s: AppState = state): AiProvider | null {
+  const p = s.settings.aiProvider ?? s.serverStatus?.serverProvider ?? null;
+  return p === "anthropic" || p === "gemini" || p === "openai" ? p : null;
+}
 
 export type AppState = {
   hydrated: boolean;
@@ -122,11 +136,27 @@ export function newId() {
 export function aiConfigured(s: AppState = state): boolean {
   const st = s.settings;
   const has = {
-    anthropic: Boolean(st.apiKey || s.serverStatus?.hasServerKey),
-    gemini: Boolean(st.geminiKey || s.serverStatus?.hasServerGemini),
-    openai: Boolean(st.openaiKey || s.serverStatus?.hasServerOpenAI),
+    anthropic: Boolean(st.apiKey || s.serverStatus?.hasServerKey || envHas(s, "anthropic")),
+    gemini: Boolean(st.geminiKey || s.serverStatus?.hasServerGemini || envHas(s, "gemini")),
+    openai: Boolean(st.openaiKey || s.serverStatus?.hasServerOpenAI || envHas(s, "openai")),
   };
-  return st.aiProvider ? has[st.aiProvider] : has.anthropic || has.gemini || has.openai;
+  const p = effectiveProvider(s);
+  return p ? has[p] : has.anthropic || has.gemini || has.openai;
+}
+
+/**
+ * Pre-flight for a live lookup: null when it can go ahead, otherwise the reason.
+ * Blocks only when NEITHER a browser key NOR a server env key exists for the provider in use.
+ */
+export function aiPreflight(s: AppState = state): string | null {
+  if (isDemo(s) || aiConfigured(s)) return null;
+  const p = effectiveProvider(s);
+  const name = p === "gemini" ? "Gemini" : p === "openai" ? "Groq / OpenRouter" : p === "anthropic" ? "Claude" : "any AI provider";
+  return `No AI key found for ${name}, in Settings or on the server. Add one in Settings, or set it in Vercel and redeploy. Or turn Demo Mode on.`;
+}
+
+export function setEnvFlags(env: EnvFlags, provider: AiProvider | null) {
+  setState((s) => (s.serverStatus ? { serverStatus: { ...s.serverStatus, env, serverProvider: provider } } : {}));
 }
 
 export function isDemo(s: AppState = state) {
@@ -136,7 +166,7 @@ export function isDemo(s: AppState = state) {
 
 export function dbConfigured(s: AppState = state): string[] {
   const st = s.settings;
-  const local = [st.apolloKey && "Apollo", st.prospeoKey && "Prospeo", st.hunterKey && "Hunter", st.lushaKey && "Lusha"].filter(Boolean) as string[];
+  const local = [(st.apolloKey || envHas(s, "apollo")) && "Apollo", (st.prospeoKey || envHas(s, "prospeo")) && "Prospeo", (st.hunterKey || envHas(s, "hunter")) && "Hunter", (st.lushaKey || envHas(s, "lusha")) && "Lusha"].filter(Boolean) as string[];
   return [...new Set([...local, ...(s.serverStatus?.serverDatabases ?? [])])];
 }
 

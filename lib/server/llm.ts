@@ -1,6 +1,7 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { FieldworkError, isValidModelSlug, mapAnthropicError } from "./anthropic";
+import { cleanSecret, envKey, envProvider, envValue, keyFrom, openaiEnvSource } from "./env";
 
 /**
  * Provider-agnostic text completion for everything except Anthropic's web-search
@@ -55,28 +56,54 @@ export function safeBaseUrl(raw: string): string | null {
   }
 }
 
-/** Works out which AI provider and key to use: the browser's Settings first, then env. */
+export const OPENROUTER_BASE = "https://openrouter.ai/api/v1";
+export const OPENROUTER_FREE_MODEL = "meta-llama/llama-3.3-70b-instruct:free";
+
+/** The provider the request wants: the browser's choice, then AI_PROVIDER, else null (= auto). */
+export function wantedProvider(req: Request): Provider | null {
+  const h = (req.headers.get("x-ai-provider") ?? "").trim().toLowerCase();
+  if ((PROVIDERS as readonly string[]).includes(h)) return h as Provider;
+  return envProvider();
+}
+
+/**
+ * Works out which AI provider and key to use. For every field the browser's
+ * Settings win and process.env fills any gap, so keys kept only in Vercel
+ * environment variables work with blank Settings.
+ */
 export function resolveLlm(req: Request): LlmConfig | null {
-  const h = (k: string) => req.headers.get(k)?.trim() || "";
-  const env = (k: string) => process.env[k]?.trim() || "";
+  const h = (k: string) => cleanSecret(req.headers.get(k));
   const candidates: Record<Provider, LlmConfig | null> = {
     anthropic: (() => {
-      const apiKey = h("x-anthropic-key") || env("ANTHROPIC_API_KEY");
-      return apiKey ? { provider: "anthropic", apiKey, model: h("x-anthropic-model") || env("ANTHROPIC_MODEL") || DEFAULT_MODELS.anthropic } : null;
+      const apiKey = keyFrom(req, "x-anthropic-key", "anthropic");
+      return apiKey ? { provider: "anthropic", apiKey, model: h("x-anthropic-model") || envValue("ANTHROPIC_MODEL") || DEFAULT_MODELS.anthropic } : null;
     })(),
     gemini: (() => {
-      const apiKey = h("x-gemini-key") || env("GEMINI_API_KEY");
-      return apiKey ? { provider: "gemini", apiKey, model: h("x-gemini-model") || env("GEMINI_MODEL") || DEFAULT_MODELS.gemini } : null;
+      const apiKey = keyFrom(req, "x-gemini-key", "gemini");
+      return apiKey ? { provider: "gemini", apiKey, model: h("x-gemini-model") || envValue("GEMINI_MODEL") || DEFAULT_MODELS.gemini } : null;
     })(),
     openai: (() => {
-      const apiKey = h("x-openai-key") || env("OPENAI_COMPAT_API_KEY");
-      const base = safeBaseUrl(h("x-openai-base") || env("OPENAI_COMPAT_BASE_URL") || DEFAULT_OPENAI_BASE);
-      return apiKey && base ? { provider: "openai", apiKey, model: h("x-openai-model") || env("OPENAI_COMPAT_MODEL") || DEFAULT_MODELS.openai, baseUrl: base } : null;
+      const headerKey = h("x-openai-key");
+      const apiKey = headerKey || envKey("openai");
+      // Default base follows where the key came from: OPENROUTER_API_KEY means OpenRouter, otherwise Groq.
+      const fromEnv = headerKey ? null : openaiEnvSource();
+      const defaultBase = fromEnv === "OPENROUTER_API_KEY" ? OPENROUTER_BASE : DEFAULT_OPENAI_BASE;
+      const base = safeBaseUrl(h("x-openai-base") || envValue("OPENAI_COMPAT_BASE_URL") || defaultBase);
+      const defaultModel = base?.includes("openrouter.ai") ? OPENROUTER_FREE_MODEL : DEFAULT_MODELS.openai;
+      return apiKey && base ? { provider: "openai", apiKey, model: h("x-openai-model") || envValue("OPENAI_COMPAT_MODEL") || defaultModel, baseUrl: base } : null;
     })(),
   };
-  const wanted = (h("x-ai-provider") || env("AI_PROVIDER")) as Provider;
-  if ((PROVIDERS as readonly string[]).includes(wanted)) return candidates[wanted];
+  const wanted = wantedProvider(req);
+  if (wanted) return candidates[wanted];
   return candidates.anthropic ?? candidates.gemini ?? candidates.openai;
+}
+
+/** A specific "no key" message: which provider, and both ways to fix it. */
+export function missingLlmMessage(req: Request): string {
+  const wanted = wantedProvider(req);
+  const env: Record<Provider, string> = { anthropic: "ANTHROPIC_API_KEY", gemini: "GEMINI_API_KEY", openai: "OPENAI_COMPAT_API_KEY (or GROQ_API_KEY / OPENROUTER_API_KEY)" };
+  if (wanted) return `No AI key found for ${PROVIDER_LABEL[wanted]}: paste one in Settings, or set ${env[wanted]} in Vercel and redeploy.`;
+  return "No AI key found: paste one in Settings (Gemini's free tier works), or set GEMINI_API_KEY in Vercel and redeploy. Or turn on Demo Mode.";
 }
 
 export function validateLlm(cfg: LlmConfig): FieldworkError | null {
@@ -87,7 +114,7 @@ export function validateLlm(cfg: LlmConfig): FieldworkError | null {
 /* --------------------------------- errors --------------------------------- */
 
 function redact(s: string) {
-  return s.replace(/(sk-ant-|sk-|gsk_|AIza|sk-or-v1-)[A-Za-z0-9_\-]+/g, "[redacted]").slice(0, 300);
+  return s.replace(/(sk-ant-|sk-or-v1-|sk-|gsk_|AIza|AQ\.)[A-Za-z0-9_.\-]+/g, "[redacted]").slice(0, 300);
 }
 
 function httpError(provider: Provider, model: string, status: number, body: string): FieldworkError {

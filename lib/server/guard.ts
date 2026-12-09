@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
+import { envKey, envValue } from "./env";
 import type { ErrorCode } from "@/lib/schema";
 
 /**
@@ -161,15 +162,15 @@ export function guard(req: Request, route: string, limit: number, windowMs = 60_
 export function resolveCredentials(req: Request) {
   const headerKey = req.headers.get("x-anthropic-key")?.trim();
   const headerModel = req.headers.get("x-anthropic-model")?.trim();
-  const apiKey = headerKey || process.env.ANTHROPIC_API_KEY?.trim() || "";
-  const model = headerModel || process.env.ANTHROPIC_MODEL?.trim() || DEFAULT_MODEL;
+  const apiKey = headerKey || envKey("anthropic");
+  const model = headerModel || envValue("ANTHROPIC_MODEL") || DEFAULT_MODEL;
   return { apiKey, model, keySource: headerKey ? "browser" : apiKey ? "server" : "none" } as const;
 }
 
 /** v2: Companies House key, browser Settings override first, then COMPANIES_HOUSE_API_KEY. */
 export function resolveCompaniesHouseKey(req: Request): string {
   const h = req.headers.get("x-companies-house-key")?.trim();
-  return (h && /^[A-Za-z0-9\-]{8,80}$/.test(h) ? h : "") || process.env.COMPANIES_HOUSE_API_KEY?.trim() || "";
+  return (h && /^[A-Za-z0-9\-]{8,80}$/.test(h) ? h : "") || envKey("companiesHouse");
 }
 
 export const DEFAULT_MODEL = "claude-sonnet-5-5";

@@ -122,6 +122,10 @@ Add one, two or all three. They run at the same time, the results are merged and
 
 Database lookups spend credits, so they run only when you press **Check databases** on a dossier, unless you tick **Auto-enrich** in Settings.
 
+**Keys in Vercel instead of the browser (recommended for a shared or deployed setup).** Every key above can be a Vercel environment variable instead (names in §2 and `.env.example`; `BRAVE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` and `GOOGLE_API_KEY` also work). Leave Settings blank and Fieldwork uses them. Each service shows an **env fallback** badge, and its **Test** button checks the Vercel variable directly. The browser only learns *whether* a key is set, never the key itself. Two gotchas:
+- **Redeploy after adding or changing a variable.** Vercel only gives variables to new deployments (Deployments → ⋯ → Redeploy). Then reopen Settings: it re-checks every time.
+- **Scope it to the right environment.** A variable ticked only for Production won't reach a Preview deployment.
+
 **What the £0 stack costs:** nothing, within each provider's free limits. Free tiers have rate limits, so a 15-prospect Power Hour on Gemini's free tier may need a short pause if Google says the limit was hit.
 
 ---

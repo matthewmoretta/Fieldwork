@@ -1,4 +1,5 @@
 import "server-only";
+import { keyFrom, type Service } from "./env";
 import { DATABASES, normaliseApollo, normaliseHunter, normaliseHunterVerifier, normaliseLusha, normaliseProspeo, type Database, type DbResult } from "@/lib/b2b";
 
 /**
@@ -10,18 +11,17 @@ import { DATABASES, normaliseApollo, normaliseHunter, normaliseHunterVerifier, n
 
 export type DbKeys = Partial<Record<Database, string>>;
 
+/** Browser key first, then process.env, per database. */
 export function resolveDbKeys(req: Request): DbKeys {
-  const h = (k: string) => req.headers.get(k)?.trim() || "";
-  const env = (k: string) => process.env[k]?.trim() || "";
   const keys: DbKeys = {};
-  const pairs: [Database, string, string][] = [
-    ["Apollo", "x-apollo-key", "APOLLO_API_KEY"],
-    ["Prospeo", "x-prospeo-key", "PROSPEO_API_KEY"],
-    ["Hunter", "x-hunter-key", "HUNTER_API_KEY"],
-    ["Lusha", "x-lusha-key", "LUSHA_API_KEY"],
+  const pairs: [Database, string, Service][] = [
+    ["Apollo", "x-apollo-key", "apollo"],
+    ["Prospeo", "x-prospeo-key", "prospeo"],
+    ["Hunter", "x-hunter-key", "hunter"],
+    ["Lusha", "x-lusha-key", "lusha"],
   ];
-  for (const [db, header, envName] of pairs) {
-    const v = h(header) || env(envName);
+  for (const [db, header, service] of pairs) {
+    const v = keyFrom(req, header, service);
     if (v) keys[db] = v;
   }
   return keys;
@@ -123,10 +123,10 @@ export async function hunterVerify(key: string, email: string, timeoutMs: number
 
 /* ------------------------------- key tests -------------------------------- */
 
-export type Service = Database | "Tavily" | "Exa" | "Brave" | "CompaniesHouse";
+export type TestableService = Database | "Tavily" | "Exa" | "Brave" | "CompaniesHouse";
 
 /** Free account or health endpoints where they exist; otherwise the cheapest possible real call. */
-export async function testService(service: Service, key: string): Promise<{ ok: boolean; message: string }> {
+export async function testService(service: TestableService, key: string): Promise<{ ok: boolean; message: string }> {
   const t = 12_000;
   const verdict = (status: number, okMsg: string) =>
     status >= 200 && status < 300

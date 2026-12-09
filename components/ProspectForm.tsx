@@ -5,7 +5,7 @@ import { buildWaterfall, summariseWaterfall } from "@/lib/contacts";
 import { takeCollected } from "@/lib/collector";
 import { ExtensionCollector } from "./ExtensionCollector";
 import { MAX_PASTE_CHARS, ProspectInputSchema, hasAnchor, type Mode, type ProspectInputDraft } from "@/lib/schema";
-import { addRecords, createRecord, getState, isDemo, setActive, setMode, useStore } from "@/lib/client/store";
+import { addRecords, aiPreflight, createRecord, getState, isDemo, setActive, setMode, useStore } from "@/lib/client/store";
 import { researchRecord } from "@/lib/client/runner";
 import { fixturesForMode } from "@/lib/fixtures/demo";
 import { Button, Field, Kbd, ModKey, cx, inputClass, textareaClass } from "./ui";
@@ -78,6 +78,12 @@ export function ProspectForm() {
       return;
     }
     const p = parsed.data;
+    // Pre-flight: block only when there's no key in Settings AND none on the server.
+    const missingKey = aiPreflight();
+    if (missingKey) {
+      setError(missingKey);
+      return;
+    }
     if (!hasAnchor(p)) {
       setError("Add at least one anchor (role/company, university, LinkedIn or a clue) so Fieldwork never searches a bare name.");
       return;

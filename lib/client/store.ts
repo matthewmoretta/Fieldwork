@@ -12,7 +12,16 @@ import * as persist from "./persist";
  * `getState()` so it never acts on a stale copy.
  */
 
-export type ServerStatus = { hasServerKey: boolean; serverModel: string; hasServerCompaniesHouseKey?: boolean };
+export type ServerStatus = {
+  hasServerKey: boolean;
+  serverModel: string;
+  hasServerCompaniesHouseKey?: boolean;
+  hasServerGemini?: boolean;
+  hasServerOpenAI?: boolean;
+  serverProvider?: string | null;
+  serverSearch?: string[];
+  serverDatabases?: string[];
+};
 
 export type AppState = {
   hydrated: boolean;
@@ -109,9 +118,26 @@ export function newId() {
   return `id-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+/** Is there a usable AI key for the provider that will actually be used? */
+export function aiConfigured(s: AppState = state): boolean {
+  const st = s.settings;
+  const has = {
+    anthropic: Boolean(st.apiKey || s.serverStatus?.hasServerKey),
+    gemini: Boolean(st.geminiKey || s.serverStatus?.hasServerGemini),
+    openai: Boolean(st.openaiKey || s.serverStatus?.hasServerOpenAI),
+  };
+  return st.aiProvider ? has[st.aiProvider] : has.anthropic || has.gemini || has.openai;
+}
+
 export function isDemo(s: AppState = state) {
   if (s.settings.demo !== null) return s.settings.demo;
-  return !s.settings.apiKey && !s.serverStatus?.hasServerKey;
+  return !aiConfigured(s);
+}
+
+export function dbConfigured(s: AppState = state): string[] {
+  const st = s.settings;
+  const local = [st.apolloKey && "Apollo", st.prospeoKey && "Prospeo", st.hunterKey && "Hunter", st.lushaKey && "Lusha"].filter(Boolean) as string[];
+  return [...new Set([...local, ...(s.serverStatus?.serverDatabases ?? [])])];
 }
 
 export function activeRecord(s: AppState = state) {

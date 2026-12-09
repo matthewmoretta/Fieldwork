@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normaliseApollo, normaliseHunter, normaliseHunterVerifier, normaliseLusha, normaliseProspeo, type DbResult } from "@/lib/b2b";
-import { applyAiVerdict, companySlug, deriveContext, domainMatchesCompany, maskedForAi, resolveContacts, type OverseerInput } from "@/lib/overseer";
+import { applyAiVerdict, companySlug, deriveContext, domainMatchesCompany, maskedForAi, resolveContacts } from "@/lib/overseer";
 import { lookupAll } from "@/lib/server/b2bFetch";
 
 /* Realistic (shape-accurate) database responses for a fictional prospect. */
@@ -220,5 +220,55 @@ describe("database fan-out resilience", () => {
       ["Hunter", "ok"],
       ["Lusha", "ok"],
     ]);
+  });
+});
+
+describe("demo Overseer story", () => {
+  it("shows the Evidence Override end to end on the sample data", async () => {
+    const { demoEnrichment } = await import("@/lib/fixtures/demoEnrichment");
+    const { DEMO_FIXTURES } = await import("@/lib/fixtures/demo");
+    const f = DEMO_FIXTURES.find((x) => x.input.fullName === "Priya Natarajan-Hale")!;
+    const rec = { id: "r", mode: "sdr" as const, input: f.input, context: f.context, status: "Ready" as const, dossier: f.dossier, error: null, createdAt: "", updatedAt: "", source: "single" as const, attempts: 1, calls: [], edits: {} };
+
+    const before = demoEnrichment(rec, false).result;
+    const email0 = before.contacts.find((c) => c.id === before.topEmailId)!;
+    expect(email0.value).toBe("priya@halden-analytics.example");
+    expect(email0.override).toMatch(/matches current employer domain/);
+
+    const after = demoEnrichment(rec, true);
+    const email = after.result.contacts.find((c) => c.id === after.result.topEmailId)!;
+    expect(email.value).toBe("priya@halden-analytics.example");
+    expect(email.override).toBe("Outlier selected: matches current employer domain (halden-analytics.example); the 3-source majority address is linked to their previous role at Fernbrook Payments.");
+    const phone = after.result.contacts.find((c) => c.id === after.result.topPhoneId)!;
+    expect(phone.value).toBe("+447700900123");
+    expect(phone.providers.sort()).toEqual(["Apollo", "Lusha", "Prospeo"]);
+    expect(after.result.contacts.find((c) => c.value === "+447700900777")!.status).toBe("Do not call");
+    expect(after.databases.map((d) => d.status)).toEqual(["ok", "ok", "ok", "ok"]);
+  });
+});
+
+describe("Send to Fieldwork collector", () => {
+  it("builds a bookmarklet that hands off via the URL fragment only", async () => {
+    const { bookmarkletCode } = await import("@/lib/collector");
+    const code = decodeURI(bookmarkletCode("https://fieldwork.example.co.uk"));
+    expect(code.startsWith("javascript:(function(){")).toBe(true);
+    expect(code).toContain('"https://fieldwork.example.co.uk"');
+    expect(code).toContain("/#collect=");
+    expect(code).toContain("slice(0,30000)");
+    expect(code).not.toMatch(/fetch\(|XMLHttpRequest|sendBeacon/); // it never posts anything anywhere
+  });
+  it("reads the name and LinkedIn URL from what it sends", async () => {
+    const { parseCollected } = await import("@/lib/collector");
+    const c = parseCollected("Page title: (3) Priya Natarajan-Hale | LinkedIn\nSource page: https://www.linkedin.com/in/priya-nh/\n\n--- Extension panel ---\nLusha\nMobile: 07700 900123");
+    expect(c).toMatchObject({ name: "Priya Natarajan-Hale", linkedinUrl: "https://www.linkedin.com/in/priya-nh/", source: "linkedin.com" });
+    expect(parseCollected("Page title: Feed | LinkedIn\nSource page: https://www.linkedin.com/feed/").name).toBeNull();
+  });
+});
+
+describe("previous employers from pasted LinkedIn text", () => {
+  it("finds dated past roles and skips the current one", async () => {
+    const { previousCompaniesFromText } = await import("@/lib/overseer");
+    const text = "Experience: VP Engineering, Halden Analytics (Jan 2025–present). Head of Platform, Fernbrook Payments (2019–2024). Senior SRE, Fernbrook Payments (2016–2019).\nEngineer at Quillstone Ltd · 2012 - 2016";
+    expect(previousCompaniesFromText(text, "Halden Analytics")).toEqual(["Fernbrook Payments", "Quillstone Ltd"]);
   });
 });

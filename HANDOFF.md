@@ -4,8 +4,8 @@
 
 ```bash
 npm install
-cp .env.example .env.local     # set APP_PASSCODE; ANTHROPIC_API_KEY and COMPANIES_HOUSE_API_KEY are optional
-npm run dev                    # http://localhost:3000  (passcode demo1234 if unset)
+cp .env.example .env.local     # set APP_PASSCODE; every AI, search, database and Companies House key is optional
+npm run dev                    # http://localhost:3000  (any passcode works locally until APP_PASSCODE is set)
 ```
 
 Checks (all pass with zero errors at handoff):
@@ -14,7 +14,7 @@ Checks (all pass with zero errors at handoff):
 npm run build        # production build
 npm run lint         # ESLint (next/core-web-vitals + TypeScript rules)
 npx tsc --noEmit     # strict type-check (also: npm run typecheck)
-npm test             # Vitest: 118 tests across 13 files
+npm test             # Vitest: 154 tests across 15 files
 ```
 
 Deploy: push to GitHub, import into Vercel, set `APP_PASSCODE` (and optionally `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`) under Settings → Environment Variables. Full steps in README.md.
@@ -47,6 +47,19 @@ All six milestones from the brief.
 - **Corporate & OSINT footprint card** in Before the call; Markdown and CSV exports include the best phone and email (with confidence) and the company number and status.
 - **Demo fixtures** include a three-extension paste (Apollo, Lusha, Kaspr) for the SDR prospect, plus Companies House data (API source) and a public footprint. The 2004 Finance Director has a web-search-sourced company card and a mix of home line, business main line and email.
 
+## v3: free-tier AI and search, B2B databases, Evidence-Weighted Contact Overseer
+
+Branch: `feat/v3-free-osint-waterfall` (not merged to `main`, so Vercel builds a Preview Deployment first).
+
+- **AI engine switcher** (`lib/server/llm.ts`): Anthropic Claude (unchanged; keeps its own web search), Google Gemini via AI Studio REST (no SDK), or any OpenAI-compatible API (Groq and OpenRouter presets). Provider, key and model come from Settings or env (`AI_PROVIDER`, `GEMINI_*`, `OPENAI_COMPAT_*`). **Test AI key** checks whichever provider is selected, with clear errors (bad key, unknown model, free-tier limit). Custom base URLs must be public https; private, localhost and metadata hosts are refused (no SSRF). Research, repair and tighten calls, debriefs and the Overseer tie-break all go through it.
+- **Free search trio** (`lib/server/search.ts`): with Gemini or Groq/OpenRouter, `/api/research` builds anchored queries (identity, podcasts and video, own writing and code, 90-day catalysts, Companies House site if there's no key). It routes them to the best-suited configured engines (Tavily, Exa, Brave) and runs everything with `Promise.allSettled` and per-call timeouts, in parallel with Companies House. Results are deduplicated by URL, tagged with the engines that found them, capped at 24, and given to the model with contacts redacted. The existing URL check then drops any link not in that pool, the paste or the Companies House data. Engine statuses go into the dossier notes; phones and emails found in snippets are kept as `osintContacts` for the Overseer.
+- **B2B databases** (`lib/b2b.ts` normalisers, `lib/server/b2bFetch.ts` calls): Apollo `people/match`, Prospeo `enrich-person`, Hunter `email-finder` (+ `email-verifier` for catch-all detection), Lusha `v2/person` (do-not-call flags honoured). Each runs with its own timeout under `Promise.allSettled`. **Test** buttons use free account endpoints where they exist (`/api/test-service`).
+- **Evidence-Weighted Contact Overseer** (`lib/overseer.ts`, `/api/enrich-contact`): gathers candidates from the databases, the paste or bookmarklet dump, the manual fields and public snippets, then adds MX and verifier results. It merges identical values and scores them: consensus across independent providers, direct mobile above direct line above switchboard, MX-verified work email above unverified, current employer up, previous employer down, do-not-call and undeliverable to the bottom. An **Evidence Override** promotes an outlier when the majority is tied to a previous job (from database job histories or the pasted LinkedIn text), won't deliver, or is do-not-call, with a one-line reason. Only genuine ties go to an **AI cross-check**, which sees masked candidates (no digits, no local parts), can only pick existing ids, and has its reason shown. Results are saved on the prospect so database credits aren't spent twice; databases are queried only on **Check databases**, or automatically with Auto-enrich on.
+- **Send to Fieldwork bookmarklet** (`lib/collector.ts`, `components/ExtensionCollector.tsx`): collects page title, URL, open shadow-DOM extension panels, readable frames, selected text and page text (≤30,000 characters). It opens Fieldwork with the text in the URL fragment, which moves straight into sessionStorage and out of the address bar and history. It pre-fills name, LinkedIn URL and the paste box in SDR mode.
+- **Passcode:** the hard-coded `demo1234` fallback is gone. `APP_PASSCODE` lives only in the environment; if it's unset, production is locked (red banner) and local development is open (yellow banner).
+- **Settings** is now in collapsible sections: AI engine, Free web search, Companies House, B2B databases, You, Demo Mode and theme.
+- **Demo Mode** shows the Overseer story with sample database answers pushed through the real normalisers: three databases hold Priya's old Fernbrook email, Hunter has the current Halden one, so you get an Evidence Override; the phone has a three-provider consensus, and there's a do-not-call example.
+
 ## Refinement cycles
 
 After the build, a three-agent refinement loop (Cold Caller, Red Team, Overseer) ran in cycles. Each cycle's findings, vetoes and changes are in `REFINEMENT_LOG.md`. Highlights: works on a phone-width screen; the server enforces the no-bare-name rule; nothing can get stuck on "Researching"; script edits can't be lost; a production Content-Security-Policy; Salesforce, HubSpot and Raiser's Edge exports paste straight into Power Hour; Save & next prospect; scripts that are easier to say out loud; and model output that's forgiving about format, so fewer paid repair calls.
@@ -58,6 +71,10 @@ After the build, a three-agent refinement loop (Cold Caller, Red Team, Overseer)
 
 ## Known limitations
 
+- **Gemini, Groq/OpenRouter, Tavily, Exa, Brave, Apollo, Prospeo, Hunter and Lusha were all tested against mocked, shape-accurate responses**: none of them is reachable from the build sandbox. Request and response shapes follow each provider's current documentation (checked 09/12/2026). Use each **Test** button first, then run one real prospect per provider. Anything that fails is reported as a status line and never breaks the dossier.
+- **Apollo mobiles** need a webhook (delivered minutes later), which a 60-second serverless request can't receive, so the adapter takes Apollo's work email, job history and company line.
+- **The bookmarklet can't read protected extension frames** (a browser security rule). Selected text is always captured.
+- **Free-tier rate limits** (Gemini in particular) can interrupt a long Power Hour; the queue's retry and "Retry failed" cover it.
 - **Companies House and MX lookups were tested only against mocked responses**: neither service is reachable from the build sandbox. The response shapes follow the official API reference. The first real SDR lookup with a key is the end-to-end test; if anything looks off, the dossier still works without the card (failures are caught and noted).
 - **Contact classification is heuristic.** A landline is a "Direct Line" only when it's labelled direct (DDI, "direct") or typed into the Direct phone field; otherwise it's treated as a switchboard. Personal email is shown, but ranked below work email.
 - **The live research output hasn't been tested on real prospects yet** (no key in the sandbox). Prompt quality, tone and timing should be reviewed on 5–10 real lookups. If a dossier ever comes back malformed, the repair call and the typed error should catch it.

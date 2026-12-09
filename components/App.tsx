@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { checkStatus, fetchConfig } from "@/lib/client/api";
+import { captureFromHash } from "@/lib/collector";
 import { getState, hydrate, nextProspectId, setActive, setState, unlock, useStore } from "@/lib/client/store";
 import { startRun } from "@/lib/client/runner";
 import { LockScreen } from "./LockScreen";
@@ -33,6 +34,8 @@ export function App() {
 
   // Load saved data, check the production-passcode warning, and re-use this tab's passcode if there is one.
   useEffect(() => {
+    // A "Send to Fieldwork" hand-off: lift it out of the URL before anything else.
+    captureFromHash();
     hydrate();
     fetchConfig().then((c) => setState({ passcodeNotice: c.passcodeMissingInProduction ? "missing-prod" : c.passcodeOffInDevelopment ? "off-dev" : null }));
     const saved = getState().passcode;

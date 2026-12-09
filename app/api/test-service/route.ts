@@ -26,5 +26,5 @@ export async function POST(req: Request) {
   const key = keys[service];
   if (!key) return errorResponse("no_api_key", "No key saved for this service.");
   const r = await testService(service, key);
-  return okResponse(r);
+  return okResponse({ passed: r.ok, message: r.message });
 }

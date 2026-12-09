@@ -19,23 +19,54 @@ import {
 import { pickFixture } from "@/lib/fixtures/demo";
 import { templateDebrief } from "@/lib/debrief/templates";
 import { getState, isDemo, lock } from "./store";
+import type { DbStatusLine, Enrichment, ProspectRecord } from "./types";
+import type { OverseerResult } from "@/lib/overseer";
+import { domainMatchesCompany } from "@/lib/overseer";
 
 export type ClientError = { code: ErrorCode | "client_error"; message: string; retryable: boolean };
 export type Result<T> = { ok: true; value: T } | { ok: false; error: ClientError };
 
-function headers(passcode?: string): HeadersInit {
-  const s = getState();
-  const h: Record<string, string> = { "content-type": "application/json", "x-app-passcode": passcode ?? s.passcode };
-  if (s.settings.apiKey) h["x-anthropic-key"] = s.settings.apiKey;
-  if (s.settings.model) h["x-anthropic-model"] = s.settings.model;
-  if (s.settings.companiesHouseKey) h["x-companies-house-key"] = s.settings.companiesHouseKey;
+/**
+ * Keys from Settings travel only to this app's own server, and only the ones a
+ * route needs: AI keys to AI routes, search keys to research, database keys to
+ * the Overseer.
+ */
+function headers(passcode?: string, path = ""): HeadersInit {
+  const s = getState().settings;
+  const h: Record<string, string> = { "content-type": "application/json", "x-app-passcode": passcode ?? getState().passcode };
+  const set = (k: string, v: string) => {
+    if (v) h[k] = v;
+  };
+  const ai = ["/api/research", "/api/debrief", "/api/test-key", "/api/enrich-contact"].includes(path);
+  if (ai) {
+    set("x-ai-provider", s.aiProvider ?? "");
+    set("x-anthropic-key", s.apiKey);
+    set("x-anthropic-model", s.model);
+    set("x-gemini-key", s.geminiKey);
+    set("x-gemini-model", s.geminiModel);
+    set("x-openai-base", s.openaiBase);
+    set("x-openai-key", s.openaiKey);
+    set("x-openai-model", s.openaiModel);
+  }
+  if (["/api/research", "/api/companies-house", "/api/test-service"].includes(path)) set("x-companies-house-key", s.companiesHouseKey);
+  if (["/api/research", "/api/test-service"].includes(path)) {
+    set("x-tavily-key", s.tavilyKey);
+    set("x-exa-key", s.exaKey);
+    set("x-brave-key", s.braveKey);
+  }
+  if (["/api/enrich-contact", "/api/test-service"].includes(path)) {
+    set("x-apollo-key", s.apolloKey);
+    set("x-prospeo-key", s.prospeoKey);
+    set("x-hunter-key", s.hunterKey);
+    set("x-lusha-key", s.lushaKey);
+  }
   return h;
 }
 
 async function call<T>(path: string, body: unknown, schema: { safeParse: (v: unknown) => { success: boolean; data?: unknown } }, opts: { signal?: AbortSignal; passcode?: string } = {}): Promise<Result<T>> {
   let res: Response;
   try {
-    res = await fetch(path, { method: "POST", headers: headers(opts.passcode), body: JSON.stringify(body ?? {}), signal: opts.signal });
+    res = await fetch(path, { method: "POST", headers: headers(opts.passcode, path), body: JSON.stringify(body ?? {}), signal: opts.signal });
   } catch (e) {
     if (e instanceof DOMException && e.name === "AbortError") {
       return { ok: false, error: { code: "client_error", message: "Cancelled.", retryable: false } };
@@ -62,7 +93,7 @@ async function call<T>(path: string, body: unknown, schema: { safeParse: (v: unk
 }
 
 export async function checkStatus(passcode: string) {
-  return call<{ hasServerKey: boolean; serverModel: string; hasServerCompaniesHouseKey: boolean }>("/api/status", {}, StatusResponseSchema, { passcode });
+  return call<{ hasServerKey: boolean; serverModel: string; hasServerCompaniesHouseKey: boolean; hasServerGemini: boolean; hasServerOpenAI: boolean; serverProvider: string | null; serverSearch: string[]; serverDatabases: string[] }>("/api/status", {}, StatusResponseSchema, { passcode });
 }
 
 export async function fetchConfig(): Promise<{ passcodeMissingInProduction: boolean; passcodeOffInDevelopment: boolean }> {
@@ -184,4 +215,46 @@ const ChResponseSchema = z.union([z.object({ ok: z.literal(true), corporate: Cor
 export async function lookupCompaniesHouse(company: string, person: string): Promise<Result<CorporateFootprint | null>> {
   const r = await call<{ corporate: CorporateFootprint | null }>("/api/companies-house", { company, person }, ChResponseSchema);
   return r.ok ? { ok: true, value: r.value.corporate } : r;
+}
+
+/* ----------------------------- v3: services ------------------------------ */
+
+const TestServiceSchema = z.union([z.object({ ok: z.literal(true), message: z.string() }).passthrough(), ApiErrorSchema]);
+
+/** The per-service "Test" buttons. The server reply has ok:true even when the key failed, so read `passed`. */
+export async function testService(service: "Apollo" | "Prospeo" | "Hunter" | "Lusha" | "Tavily" | "Exa" | "Brave" | "CompaniesHouse"): Promise<{ passed: boolean; message: string }> {
+  const r = await call<{ message: string; ok: boolean }>("/api/test-service", { service }, TestServiceSchema);
+  if (!r.ok) return { passed: false, message: r.error.message };
+  const raw = r.value as unknown as { message: string; ok: boolean; passed?: boolean };
+  return { passed: raw.passed ?? true, message: raw.message };
+}
+
+const EnrichSchema = z.union([z.object({ ok: z.literal(true), result: z.unknown(), databases: z.array(z.unknown()), usedDatabases: z.boolean() }), ApiErrorSchema]);
+
+export async function enrichContact(rec: ProspectRecord, useDatabases: boolean): Promise<Result<Enrichment>> {
+  const d = rec.dossier;
+  const firstLink = d?.hooks.find((h) => h.sourceUrl && d.company && domainMatchesCompany(new URL(h.sourceUrl).hostname.replace(/^www\./, ""), d.company))?.sourceUrl;
+  const body = {
+    prospect: {
+      fullName: d?.name ?? rec.input.fullName,
+      company: d?.company || guessCompanyClient(rec.input.roleCompany) || null,
+      domain: firstLink ? new URL(firstLink).hostname : null,
+      linkedinUrl: rec.input.linkedinUrl || null,
+      location: d?.corporate?.company?.city ?? null,
+    },
+    paste: rec.input.pastedNotes ?? "",
+    manualPhone: rec.input.phone ?? "",
+    manualEmail: rec.input.email ?? "",
+    osint: (d?.osintContacts ?? []).slice(0, 30),
+    signals: [...(d?.hooks ?? []).map((h) => h.headline), ...(d?.corporate?.signals ?? []).map((s) => s.label)].slice(0, 10),
+    useDatabases,
+  };
+  const r = await call<{ result: OverseerResult; databases: DbStatusLine[]; usedDatabases: boolean }>("/api/enrich-contact", body, EnrichSchema);
+  if (!r.ok) return r;
+  return { ok: true, value: { result: r.value.result, databases: r.value.databases, usedDatabases: r.value.usedDatabases, at: new Date().toISOString() } };
+}
+
+function guessCompanyClient(roleCompany: string | undefined): string | null {
+  const parts = (roleCompany ?? "").split(/\s+at\s+|\s*@\s*|\s*,\s*|\s+\|\s+/i).map((x) => x.trim()).filter(Boolean);
+  return parts.length >= 2 ? parts[parts.length - 1]! : null;
 }

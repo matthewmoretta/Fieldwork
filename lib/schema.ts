@@ -420,6 +420,11 @@ export const StatusResponseSchema = z.object({
   ok: z.literal(true),
   hasServerKey: z.boolean(),
   hasServerCompaniesHouseKey: z.boolean().optional().default(false),
+  hasServerGemini: z.boolean().optional().default(false),
+  hasServerOpenAI: z.boolean().optional().default(false),
+  serverProvider: z.string().nullable().optional().default(null),
+  serverSearch: z.array(z.string()).optional().default([]),
+  serverDatabases: z.array(z.string()).optional().default([]),
   serverModel: z.string(),
 });
 

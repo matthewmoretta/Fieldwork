@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     : [];
 
   // 2. Context: current employer and domain, previous employers.
-  const context = deriveContext({ company: b.prospect.company, location: b.prospect.location }, databases);
+  const context = deriveContext({ company: b.prospect.company, location: b.prospect.location, pastedText: b.paste }, databases);
   if (!context.currentDomain && b.prospect.domain) context.currentDomain = domainFrom(b.prospect.domain);
 
   // 3. MX for every email; Hunter verifier for up to two work emails (it costs half a credit each).

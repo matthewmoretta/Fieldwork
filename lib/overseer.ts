@@ -245,6 +245,8 @@ function explainOverride(top: OverseerContact, majority: OverseerContact, ctx: O
   if (majority.status === "Undeliverable") return `Outlier selected: the ${n}-source majority address won't deliver (${majority.flags[0]?.toLowerCase() ?? "no mail server"}).`;
   if (majority.status === "Do not call") return `Outlier selected: the ${n}-source majority number is on a do-not-call register.`;
   if (majority.employer === "previous") return `Outlier selected: the ${n}-source majority ${top.type === "email" ? "address" : "number"} is linked to a previous employer (${majorityCompany}).`;
+  if (top.type === "email" && top.employer === "current" && majority.employer !== "current")
+    return `Outlier selected: matches current employer domain (${top.value.split("@")[1]}); the ${n}-source majority address (at ${majority.value.split("@")[1]}) doesn't.`;
   return null;
 }
 
@@ -310,15 +312,31 @@ export function resolveContacts(input: OverseerInput): OverseerResult {
   };
 }
 
+/**
+ * Past employers from pasted LinkedIn text: lines like "Head of Platform, Fernbrook
+ * Payments (2019–2024)" or "Fernbrook Payments · 2019 - 2024". Roles that end in
+ * "present" or "now" are current, so they're skipped.
+ */
+export function previousCompaniesFromText(text: string, currentCompany: string | null): string[] {
+  const out = new Set<string>();
+  const re = /(?:^|[,·|]\s*|\bat\s+)([A-Z][\p{L}0-9&'’. -]{1,60}?)\s*[(·,]\s*(?:[A-Z][a-z]{2,8}\s+)?(?:19|20)\d{2}\s*[–—-]\s*(?:[A-Z][a-z]{2,8}\s+)?(?:19|20)\d{2}\b/gmu;
+  for (const m of text.matchAll(re)) {
+    const name = m[1]!.replace(/\s+/g, " ").replace(/^.*\bat\s+/, "").trim();
+    if (name.split(" ").length > 6 || sameCompany(name, currentCompany)) continue;
+    out.add(name);
+  }
+  return [...out].slice(0, 8);
+}
+
 /** The best guess at the current employer and domain, from the dossier plus what the databases agree on. */
-export function deriveContext(base: { company: string | null; location?: string | null }, dbs: DbResult[]): OverseerContext {
+export function deriveContext(base: { company: string | null; location?: string | null; pastedText?: string }, dbs: DbResult[]): OverseerContext {
   const people = dbs.filter((d) => d.status === "ok" && d.person).map((d) => d.person!);
   const company = base.company || people.find((p) => p.company)?.company || null;
   const domains = people.filter((p) => p.domain && (!company || sameCompany(p.company, company) || domainMatchesCompany(p.domain, company))).map((p) => p.domain!);
   const counts = new Map<string, number>();
   for (const d of domains) counts.set(d, (counts.get(d) ?? 0) + 1);
   const currentDomain = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
-  const previous = [...new Set(people.flatMap((p) => p.previousCompanies))].filter((c) => !sameCompany(c, company));
+  const previous = [...new Set([...people.flatMap((p) => p.previousCompanies), ...previousCompaniesFromText(base.pastedText ?? "", company)])].filter((c) => !sameCompany(c, company));
   return { currentCompany: company, currentDomain: currentDomain ? domainFrom(currentDomain) : null, previousCompanies: previous, location: base.location ?? people.find((p) => p.location)?.location ?? null };
 }
 

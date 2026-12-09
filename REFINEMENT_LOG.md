@@ -143,3 +143,25 @@ Three-agent loop. **A** = Cold Caller (UX and copy realism), **B** = Red Team (e
 - A column-mapping UI ("which column is the name?"): an extra step and screen. The preview table already lets you correct any cell.
 
 **Gate:** see the commit; all four checks pass (tests 66/66).
+
+---
+
+## Cycle 5 · 09/12/2026
+
+### B · Red Team: bug list (live engine)
+1. **The model-output schema was brittle about format.** Probing with realistic near-misses from a real model: lowercase `"high"` confidence, `"Business trigger"` casing, three objections instead of four, 13 verified facts (cap 12), `null` for `currentRole`, `null` sensitivities. **Six of seven failed validation.** Each failure costs a paid repair call (and time from the 60-second budget), and if the repair drifts the same way, the whole dossier is lost with a "couldn't read" error, all over cosmetics.
+2. Docs drift: HANDOFF still said 46 tests and "no GitHub repo"; the README didn't mention Save & next, Retry failed, CRM exports or name personalisation.
+
+### A · Cold Caller
+- Fewer, slower or failed dossiers is the most expensive friction of all on a live Power Hour. Agreed with B1 as the top priority. No new UI items this cycle.
+
+### C · Overseer: decisions
+**Approved and built**
+- B1: the model-output schema is now *forgiving about format, strict about content*. Enums are matched without regard to case, spaces or underscores; over-long lists are capped, not rejected; `null` becomes an empty string or list; one to six objections and one to three rapport questions are accepted (the UI already copes, and keys 1–4 only map to pills that exist). Still rejected: a missing snapshot, no objections, a nonsense confidence ("certain"), the wrong mode's scripts. 5 new regression tests.
+- B2: README (How to use it) and HANDOFF (test count, repo location, refinement summary) brought up to date.
+
+**Vetoed**
+- Retrying the research call itself when validation fails: the repair call is cheaper and faster; a second full web-search run could exceed the 60-second limit.
+- Loosening `name`, `snapshot` or the scripts to accept empty values: those *are* the content; failing loudly is right.
+
+**Gate:** build ✓ · lint ✓ · tsc ✓ · tests 71/71 ✓.

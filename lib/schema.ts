@@ -47,6 +47,32 @@ export type ProspectInputDraft = z.input<typeof ProspectInputSchema>;
 
 export const CONFIDENCE = ["High", "Medium", "Low"] as const;
 export const ConfidenceSchema = z.enum(CONFIDENCE);
+
+/*
+ * Forgiving helpers for MODEL output. Models drift on format ("high" vs "High",
+ * null for an empty field, 13 facts when asked for up to 12). Rejecting that
+ * would trigger a paid repair call, or lose the dossier, over cosmetics, so
+ * format is normalised here and only missing CONTENT fails validation.
+ */
+const caseless = <T extends readonly [string, ...string[]]>(values: T) =>
+  z.preprocess((v) => {
+    if (typeof v !== "string") return v;
+    const key = v.trim().toLowerCase().replace(/[\s_-]+/g, " ");
+    return values.find((x) => x.toLowerCase() === key) ?? v;
+  }, z.enum(values));
+
+const looseString = z
+  .string()
+  .nullish()
+  .transform((v) => (v ?? "").trim());
+
+const cappedArray = <T extends z.ZodTypeAny>(item: T, max: number) =>
+  z
+    .array(item)
+    .nullish()
+    .transform((a) => (a ?? []).slice(0, max));
+
+const ModelConfidence = caseless(CONFIDENCE);
 export type Confidence = z.infer<typeof ConfidenceSchema>;
 
 const nullableUrl = z
@@ -60,7 +86,7 @@ const nullableDate = z
   .transform((v) => (v && v.trim() ? v.trim() : null));
 
 export const HookSchema = z.object({
-  type: z.enum(["Business Trigger", "Human Hook"]),
+  type: caseless(["Business Trigger", "Human Hook"] as const),
   headline: z.string().min(1),
   detail: z.string().min(1),
   sourceUrl: nullableUrl,
@@ -86,7 +112,10 @@ export const ObjectionSchema = z.object({
 
 export const TelethonScriptsSchema = z.object({
   opener: z.string().min(1),
-  rapportQuestions: z.array(z.string().min(1)).min(2).max(3),
+  rapportQuestions: z
+    .array(z.string().min(1))
+    .min(1)
+    .transform((a) => a.slice(0, 3)),
   transitionToAsk: z.string().min(1),
 });
 
@@ -99,21 +128,28 @@ export const SdrScriptsSchema = z.object({
 
 const ModelBase = z.object({
   name: z.string().min(1),
-  currentRole: z.string().default(""),
-  company: z.string().default(""),
-  careerStage: z.string().min(1),
-  identityConfidence: ConfidenceSchema,
+  currentRole: looseString,
+  company: looseString,
+  careerStage: looseString.transform((v) => v || "Not sure"),
+  identityConfidence: ModelConfidence,
   identityReason: z.string().min(1),
   snapshot: z.string().min(1),
-  hooks: z.array(HookSchema).min(1).max(5),
-  verifiedFacts: z.array(FactSchema).max(12).default([]),
-  inferences: z.array(InferenceSchema).max(12).default([]),
+  hooks: z
+    .array(HookSchema)
+    .min(1)
+    .transform((a) => a.slice(0, 5)),
+  verifiedFacts: cappedArray(FactSchema, 12),
+  inferences: cappedArray(InferenceSchema, 12),
   landmines: z.object({
-    sensitivities: z.array(z.string()).max(8).default([]),
+    sensitivities: cappedArray(z.string(), 8),
     toneAdvice: z.string().min(1),
     askSuggestion: z.string().min(1),
   }),
-  objections: z.array(ObjectionSchema).min(4).max(6),
+  // Four are asked for; fewer still work (keys 1–4 only map to pills that exist).
+  objections: z
+    .array(ObjectionSchema)
+    .min(1)
+    .transform((a) => a.slice(0, 6)),
 });
 
 export const TelethonModelOutputSchema = ModelBase.extend({

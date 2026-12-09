@@ -14,7 +14,7 @@ Checks (all pass with zero errors at handoff):
 npm run build        # production build
 npm run lint         # ESLint (next/core-web-vitals + TypeScript rules)
 npx tsc --noEmit     # strict type-check (also: npm run typecheck)
-npm test             # Vitest: 46 tests across 5 files
+npm test             # Vitest: 71 tests across 10 files
 ```
 
 Deploy: push to GitHub, import into Vercel, set `APP_PASSCODE` (and optionally `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`) under Settings → Environment Variables. Full steps in README.md.
@@ -38,6 +38,10 @@ All six milestones from the brief.
 - **Docs:** README.md (local run, Vercel, .co.uk domain, adding £5 credit, cost per dossier, responsible use), DECISIONS.md, this file.
 - **Screenshots** of the main screens in both themes are in `screenshots/`.
 
+## Refinement cycles
+
+After the build, a three-agent refinement loop (Cold Caller, Red Team, Overseer) ran in cycles. Each cycle's findings, vetoes and changes are in `REFINEMENT_LOG.md`. Highlights: works on a phone-width screen; the server enforces the no-bare-name rule; nothing can get stuck on "Researching"; script edits can't be lost; a production Content-Security-Policy; Salesforce, HubSpot and Raiser's Edge exports paste straight into Power Hour; Save & next prospect; scripts that are easier to say out loud; and model output that's forgiving about format, so fewer paid repair calls.
+
 ## What's stubbed or simulated
 
 - **Demo Mode** returns fixtures rather than researching. A lookup for any other name shows a fixture, clearly labelled.
@@ -52,4 +56,4 @@ All six milestones from the brief.
 - **LinkedIn URLs aren't fetched** (LinkedIn blocks it). Paste the profile text for best results.
 - **An API key saved in Settings sits in this browser's localStorage.** That's fine on your own laptop, but use the Vercel env var instead on anything shared.
 - **The History date pickers follow the browser's locale** (DD/MM/YYYY on a UK browser).
-- **No GitHub repo was connected**, so the work is a local git repository with milestone commits, delivered as `fieldwork.zip`. Add a remote and push (README §2).
+- Code lives at `github.com/matthewmoretta/fieldwork` (`main`), one commit per milestone and per refinement cycle.

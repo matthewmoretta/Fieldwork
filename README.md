@@ -112,10 +112,10 @@ So **£5 covers roughly 50–90 dossiers**: towards the top of that range for te
 
 1. **Pick a mode** at the top: Uni Telethon or B2B SDR.
 2. **Single prospect:** fill in the name plus at least one anchor (role/company, university, LinkedIn or a clue). Pasting a LinkedIn profile or CRM record gives the best results. Press **Build dossier** (or ⌘/Ctrl + Enter).
-3. **Power Hour:** paste up to 15 prospects (a spreadsheet copy, CSV, or one per line), check the preview table, then **Queue & run**. You can pause, cancel, or refresh the page: it picks up where it left off.
-4. **Before the call:** read the snapshot, hooks and landmines. Edit any script in place and copy it.
+3. **Power Hour:** paste up to 15 prospects (a spreadsheet copy, a CSV, one per line, or a Salesforce, HubSpot or Raiser's Edge export), check the preview table, then **Queue & run**. You can pause, cancel, or refresh the page: it picks up where it left off. If any fail, **Retry failed** runs just those again.
+4. **Before the call:** read the snapshot, hooks and landmines. Edit any script in place and copy it. Set your first name in Settings and it's filled into every script for you. The bar at the top of each dossier stays put, so **Scripts** and **Next prospect** are always one click away.
 5. **During the call:** press **1–4** to open the right objection pivot instantly.
-6. **After the call:** choose the outcome, type rough notes, press **Format Notes**, then **Save to call log**. The prospect's status updates automatically.
+6. **After the call:** choose the outcome, type rough notes, press **Format Notes**, then **Save & next prospect →**. The prospect's status updates and the next one opens.
 7. **History** lets you search, filter, export to Markdown or Excel-friendly CSV, and delete.
 
 Press **?** at any time to see the keyboard shortcuts.

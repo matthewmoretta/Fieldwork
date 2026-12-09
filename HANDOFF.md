@@ -4,7 +4,7 @@
 
 ```bash
 npm install
-cp .env.example .env.local     # set APP_PASSCODE; ANTHROPIC_API_KEY is optional
+cp .env.example .env.local     # set APP_PASSCODE; ANTHROPIC_API_KEY and COMPANIES_HOUSE_API_KEY are optional
 npm run dev                    # http://localhost:3000  (passcode demo1234 if unset)
 ```
 
@@ -14,7 +14,7 @@ Checks (all pass with zero errors at handoff):
 npm run build        # production build
 npm run lint         # ESLint (next/core-web-vitals + TypeScript rules)
 npx tsc --noEmit     # strict type-check (also: npm run typecheck)
-npm test             # Vitest: 75 tests across 11 files
+npm test             # Vitest: 118 tests across 13 files
 ```
 
 Deploy: push to GitHub, import into Vercel, set `APP_PASSCODE` (and optionally `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`) under Settings → Environment Variables. Full steps in README.md.
@@ -38,6 +38,15 @@ All six milestones from the brief.
 - **Docs:** README.md (local run, Vercel, .co.uk domain, adding £5 credit, cost per dossier, responsible use), DECISIONS.md, this file.
 - **Screenshots** of six main screens in both themes (including a phone width) are in `screenshots/`.
 
+## v2: OSINT and multi-source contact waterfall
+
+- **Contact waterfall** (`lib/contacts.ts`, client-side): pulls every phone and email out of the paste box plus the manual fields. It normalises UK numbers to +44 (so `+44 7…`, `07…`, `0044…`, `+44 (0)…` and an exported `7700…` count as the same number), keeps extensions, and ignores dates, year ranges and URL IDs. Each contact is attributed to the nearest source label (Apollo, Lusha, Kaspr, LinkedIn, ZoomInfo, Cognism…), or to separate pasted blocks. Contacts are ranked: **Consensus (2+ sources)** › **Direct Mobile** › **Direct Line** › **Work Email** › **Personal Email** › **Switchboard / Generic**. Shown in the dossier header as copyable `tel:` / `mailto:` pills with their sources; a live "Found …" summary appears under the paste box. Phones and emails are redacted from the paste before it reaches the model.
+- **`/api/verify-contact`:** passcode and rate limit as usual; `dns.promises.resolveMx` with a 3s timeout; handles null MX (RFC 7505), A-record-only domains, dead domains, reserved demo domains and timeouts; suggests fixes for typos (gmial.com, .con, .couk); caches by domain for 10 minutes and shares in-flight lookups.
+- **Companies House** (`lib/server/companiesHouse.ts`): optional key in Settings or `COMPANIES_HOUSE_API_KEY`. In `/api/research` the lookup runs *before* the model (up to 6s): search, then profile, officers, filing history, charges and PSCs in parallel, then the matched officer's other appointments. The facts go to the model as a trusted `<companies_house>` block, and their URLs join the allowed-links list. Without a key, the SDR search plan includes a `site:find-and-update.company-information.service.gov.uk` query, and the model's `corporate` block is kept only if its links appear in the real search results. There's also a stand-alone `/api/companies-house` route behind the card's "Check Companies House" form.
+- **Search plan:** SDR searches now target podcasts and video, first-person writing and code, commercial catalysts from the last 90 days and the UK company record. They stay within `max_uses: 5`, every query still carries two identity anchors, and the results go into a verified `footprint` list (unverified links are dropped). Telethon stays light: no podcast, GitHub or Companies House site searches. The API check runs only for senior alumni, and the card is marked caller-only.
+- **Corporate & OSINT footprint card** in Before the call; Markdown and CSV exports include the best phone and email (with confidence) and the company number and status.
+- **Demo fixtures** include a three-extension paste (Apollo, Lusha, Kaspr) for the SDR prospect, plus Companies House data (API source) and a public footprint. The 2004 Finance Director has a web-search-sourced company card and a mix of home line, business main line and email.
+
 ## Refinement cycles
 
 After the build, a three-agent refinement loop (Cold Caller, Red Team, Overseer) ran in cycles. Each cycle's findings, vetoes and changes are in `REFINEMENT_LOG.md`. Highlights: works on a phone-width screen; the server enforces the no-bare-name rule; nothing can get stuck on "Researching"; script edits can't be lost; a production Content-Security-Policy; Salesforce, HubSpot and Raiser's Edge exports paste straight into Power Hour; Save & next prospect; scripts that are easier to say out loud; and model output that's forgiving about format, so fewer paid repair calls.
@@ -49,6 +58,8 @@ After the build, a three-agent refinement loop (Cold Caller, Red Team, Overseer)
 
 ## Known limitations
 
+- **Companies House and MX lookups were tested only against mocked responses**: neither service is reachable from the build sandbox. The response shapes follow the official API reference. The first real SDR lookup with a key is the end-to-end test; if anything looks off, the dossier still works without the card (failures are caught and noted).
+- **Contact classification is heuristic.** A landline is a "Direct Line" only when it's labelled direct (DDI, "direct") or typed into the Direct phone field; otherwise it's treated as a switchboard. Personal email is shown, but ranked below work email.
 - **The live research output hasn't been tested on real prospects yet** (no key in the sandbox). Prompt quality, tone and timing should be reviewed on 5–10 real lookups. If a dossier ever comes back malformed, the repair call and the typed error should catch it.
 - **The 60-second limit is tight** for five searches plus a long JSON answer. If you see timeouts, turn on Vercel Fluid Compute and raise `maxDuration` in each `app/api/*/route.ts` and `ROUTE_BUDGET_MS` in `lib/server/anthropic.ts` (comments mark the spots), or add a clue so fewer searches are needed.
 - **Rate limiting is in memory**, so each Vercel instance counts separately. It's fine for one user; use Upstash or Vercel KV if it's ever shared widely.

@@ -1,6 +1,6 @@
 import "server-only";
 import { promises as dns } from "node:dns";
-import { normaliseEmail, suggestDomain } from "@/lib/contacts";
+import { normaliseEmail, PERSONAL_DOMAINS, suggestDomain } from "@/lib/contacts";
 
 /**
  * Lightweight email-domain check: does the domain actually accept email?
@@ -94,6 +94,11 @@ export async function verifyEmails(emails: string[], resolver: Resolver = dns, t
         }
         result = await pending;
         if (result.status !== "timeout" && result.status !== "error") cache.set(domain, { at: now, result });
+      }
+      // gmail.com, outlook.com and the like always have mail servers. If DNS says otherwise,
+      // the resolver failed (no network, a firewall), not the domain, so report it as unchecked.
+      if (PERSONAL_DOMAINS.includes(domain) && (result.status === "no-domain" || result.status === "no-mx-a-only")) {
+        result = { domain, status: "error", mailHost: null, message: "Couldn't run the DNS check from this server." };
       }
       const message = suggestion && result.status !== "valid" ? `${result.message} Did you mean ${suggestion}?` : suggestion ? `${result.message} Check the spelling: did you mean ${suggestion}?` : result.message;
       return { email: parsed.email, ...result, suggestion, message };

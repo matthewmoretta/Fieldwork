@@ -61,7 +61,7 @@ export function AboutDrawer({ open, onClose }: { open: boolean; onClose: () => v
               <strong>Facts are kept apart from guesses.</strong> Verified facts carry a source; educated inferences are labelled as such.
             </li>
             <li>
-              <strong>Links are checked in code.</strong> Every source link must appear in the actual search results Anthropic returned, or in your paste. If it doesn&apos;t, the link is removed and the “fact” is downgraded to an inference. This stops made-up URLs.
+              <strong>Links are checked in code.</strong> Every source link (hooks, facts, public footprint and Companies House findings) must appear in the actual search results Anthropic returned, in your paste, or in the official Companies House API response. If it doesn&apos;t, the link is removed and the “fact” is downgraded to an inference. This stops made-up URLs.
             </li>
             <li>
               <strong>Wrong person?</strong> Add a clue on the dossier and re-run.
@@ -84,7 +84,53 @@ export function AboutDrawer({ open, onClose }: { open: boolean; onClose: () => v
           <p>Each hook shows its source date; anything older than 12 months is flagged as possibly stale. Cold emails are kept under 75 words (counted in code, regenerated once if over) and LinkedIn notes under 200 characters.</p>
         </Section>
 
-        <Section n="4" title="Workflow architecture">
+        <Section n="4" title="Multi-source contact waterfall">
+          <p>
+            SDRs often have three free browser extensions open (Apollo, Lusha, Kaspr) and each returns slightly different numbers. Paste all of them into one box and Fieldwork does the reconciliation, entirely in the browser and with no paid APIs:
+          </p>
+          <ul>
+            <li>
+              <strong>Extract and normalise.</strong> Every phone and email is pulled out. UK numbers are converted to one format, so <code className="font-mono text-[12.5px]">+44 7700 900123</code>, <code className="font-mono text-[12.5px]">07700 900123</code> and <code className="font-mono text-[12.5px]">0044 7700…</code> count as one number. Extensions are kept, and dates and LinkedIn IDs are ignored.
+            </li>
+            <li>
+              <strong>Attribute.</strong> Each contact is tied to the source label nearest to it, or to separate pasted blocks when there are no labels.
+            </li>
+            <li>
+              <strong>Rank.</strong> <em>Consensus (2+ sources)</em> first, then <em>Direct Mobile</em>, <em>Direct Line</em>, <em>Work Email</em>, <em>Personal Email</em>, and finally <em>Switchboard / Generic</em> (info@, sales@, main lines). The caller dials the top row first.
+            </li>
+            <li>
+              <strong>Check email domains.</strong> A free DNS MX lookup confirms the domain actually receives email, and it flags typos (<em>gmial.com → gmail.com</em>) and dead domains.
+            </li>
+            <li>
+              <strong>Minimise.</strong> Phone numbers and emails are removed from the paste before anything goes to the AI: research doesn&apos;t need them.
+            </li>
+          </ul>
+        </Section>
+
+        <Section n="5" title="UK Companies House intelligence">
+          <p>
+            With a free Companies House API key, every SDR dossier (and senior alumni in Telethon mode) gets a check against the official UK register <strong>before</strong> the AI writes a word:
+          </p>
+          <ul>
+            <li>
+              <strong>The company:</strong> status (Active, Dissolved…), incorporation date, registered-office city and SIC industry codes.
+            </li>
+            <li>
+              <strong>Filing signals:</strong> overdue accounts or confirmation statements, new share allotments (often a funding round), new charges (secured lending), and directors joining or leaving.
+            </li>
+            <li>
+              <strong>The person:</strong> whether they&apos;re a director or a person with significant control, since when, and their other active directorships. Dates of birth, nationality and addresses are never read into the dossier.
+            </li>
+            <li>
+              <strong>No key?</strong> The research falls back to a targeted <code className="font-mono text-[12.5px]">site:find-and-update.company-information.service.gov.uk</code> search, and every fact must link to a page that search actually returned.
+            </li>
+          </ul>
+          <p>
+            Alongside it, the search plan targets a person&apos;s <strong>public footprint</strong>: podcast and video appearances, their own writing and code (blogs, Substack, GitHub), and commercial catalysts at their company in the last 90 days. These are the sources where people speak in their own words.
+          </p>
+        </Section>
+
+        <Section n="6" title="Workflow architecture">
           <ul>
             <li>
               <strong>Front end:</strong> a Next.js app. Dossiers, queues and call logs are stored only in your browser.
@@ -107,7 +153,7 @@ export function AboutDrawer({ open, onClose }: { open: boolean; onClose: () => v
           </ul>
         </Section>
 
-        <Section n="5" title="Safeguards">
+        <Section n="7" title="Safeguards">
           <ul>
             <li>
               <strong>Professional information only.</strong> Work history, company news, published talks and the record you supply. Never family, health, home address, personal social media, religion or politics.

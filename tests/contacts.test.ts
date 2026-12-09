@@ -102,6 +102,10 @@ describe("multi-source waterfall", () => {
     expect(x.find((c) => c.type === "email")!.tier).toBe("work-email");
   });
 
+  it("calls a single unlabelled paste 'Your paste', not 'Paste block 1'", () => {
+    expect(buildWaterfall({ text: "Mobile: 07700 900461", manualPhone: "07700 900461" })[0]!.sources).toEqual(["Your paste", "Entered by you"]);
+  });
+
   it("merges the manual phone and email fields as a source", () => {
     const x = buildWaterfall({ text: "Apollo\nMobile: 07700 900461", manualPhone: "+44 7700 900461", manualEmail: "Jo@Acme.example" });
     expect(x[0]).toMatchObject({ tier: "consensus", sources: ["Apollo", "Entered by you"] });

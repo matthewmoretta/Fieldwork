@@ -267,6 +267,10 @@ export function extractHits(input: ContactInput): Hit[] {
     }
     if (!sawContentInBlock && line) sawContentInBlock = true;
   }
+  // One unlabelled block isn't "block 1 of 1": call it what it is.
+  if (!anyLabel && hits.every((h) => h.source === "Paste block 1")) {
+    for (const h of hits) if (h.source === "Paste block 1") h.source = "Your paste";
+  }
   if (input.manualPhone?.trim()) {
     const p = normalisePhone(input.manualPhone);
     // The form field is labelled "Direct phone", so a landline typed there is a direct line.

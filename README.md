@@ -5,7 +5,7 @@ Pre-call research dossiers for two kinds of caller:
 - **Uni Telethon:** student callers ringing university alumni. Rapport first, then a gentle, honest gift ask.
 - **B2B SDR:** sales development reps researching a buyer before a cold call, using recent, verifiable signals and permission-based openers.
 
-Type in a name and a couple of clues (or paste a LinkedIn profile), and Fieldwork gives you a one-page dossier: an identity check, a 15-second snapshot, three ranked conversation hooks with sources, what not to say, ready-to-use scripts, four objection pivots for during the call, and a debrief box that turns rough notes into clean CRM notes and a follow-up.
+Type in a name and a couple of clues (or paste a LinkedIn profile and the output of your contact-finder extensions), and Fieldwork gives you a one-page dossier: a ranked contact waterfall, an identity check, a 15-second snapshot, three ranked conversation hooks with sources, what not to say, ready-to-use scripts, four objection pivots for during the call, and a debrief box that turns rough notes into clean CRM notes and a follow-up.
 
 It works straight away in **Demo Mode** with three fictional sample dossiers, so you can try every feature without an API key.
 
@@ -57,6 +57,7 @@ Other useful commands:
    | `APP_PASSCODE` | A passcode only you know, e.g. a few random words | **Yes.** Without it the app uses `demo1234` and shows a red warning banner. |
    | `ANTHROPIC_API_KEY` | Your key from the Anthropic Console (starts `sk-ant-`) | Optional. You can paste a key in the app's Settings instead. |
    | `ANTHROPIC_MODEL` | `claude-sonnet-5-5` | Optional. This is already the default. |
+   | `COMPANIES_HOUSE_API_KEY` | Your free Companies House REST key (see §5) | Optional. Without it, Fieldwork searches the Companies House website instead. |
 
 4. **Redeploy** so the new settings take effect: **Deployments → ⋯ → Redeploy**.
 
@@ -88,7 +89,22 @@ Tip: in the Console you can set a monthly spend limit so you can never be surpri
 
 ---
 
-## 5. Roughly what each dossier costs
+## 5. Get a free UK Companies House API key (about 60 seconds)
+
+The key adds the official UK company record to SDR dossiers (and senior alumni): status, incorporation date, industry codes, filing signals such as overdue accounts, new share allotments or new charges, and whether your prospect is a director, plus their other active directorships. It's free and doesn't need a card.
+
+1. Go to <https://developer.company-information.service.gov.uk> and click **Sign in**. New users sign in with **GOV.UK One Login**: create one with your email address and phone number if you haven't got one.
+2. Click **Create an application**. Give it any name and description (e.g. "Fieldwork") and choose the **Live** environment. Click **Create**.
+3. Open the application and click **Create new key**. Give the key a name, choose **REST** as the type, and click **Create**.
+4. Copy the key. Paste it into Fieldwork's **Settings → Companies House API key**, or add it to Vercel as `COMPANIES_HOUSE_API_KEY` (then redeploy).
+
+Limits: 600 requests every 5 minutes. A dossier uses about seven, so even a 15-prospect Power Hour is comfortably inside that. Companies House lets you restrict a key to your domain in the Developer Hub; it's worth doing once you've deployed.
+
+No key? Fieldwork still checks UK companies by asking the research to run a `site:find-and-update.company-information.service.gov.uk` search, and only shows what it can link to.
+
+---
+
+## 6. Roughly what each dossier costs
 
 Prices at the time of writing (check <https://www.anthropic.com/pricing>):
 
@@ -104,16 +120,19 @@ A typical dossier:
 | Web searches | SDR: 3–5. Telethon: 1–3 | $0.01–$0.05 |
 | **Total** | | **about $0.06–$0.13, i.e. 5p–10p** |
 
+With a Companies House key, the company check comes from the free API and saves one web search. Without one, one of the (up to) five searches is used for it. The MX check is free.
+
 So **£5 covers roughly 50–90 dossiers**: towards the top of that range for telethon calls (fewer searches) and the bottom for SDR research. A Power Hour of 15 SDR prospects costs around £1–£1.50. The debrief "Format Notes" button costs a fraction of a penny each time, and Demo Mode is free.
 
 ---
 
-## 6. How to use it
+## 7. How to use it
 
 1. **Pick a mode** at the top: Uni Telethon or B2B SDR.
 2. **Single prospect:** fill in the name plus at least one anchor (role/company, university, LinkedIn or a clue). Pasting a LinkedIn profile or CRM record gives the best results. Press **Build dossier** (or ⌘/Ctrl + Enter).
+   - **Contact waterfall:** paste the output of Apollo, Lusha, Kaspr (or any contact-finder) into the same box, all at once. Under the box you'll see "Found 3 phones, 3 emails from Apollo, Lusha, Kaspr". On the dossier they're merged, deduplicated and ranked: **Consensus (2+ sources)** first, then **Direct Mobile**, **Direct Line**, **Work Email**, **Personal Email** and **Switchboard / Generic**. Every email domain gets a free MX check, so you'll be warned about typos like gmial.com or dead domains. Phone numbers and emails are never sent to the AI.
 3. **Power Hour:** paste up to 15 prospects (a spreadsheet copy, a CSV, one per line, or a Salesforce, HubSpot or Raiser's Edge export), check the preview table, then **Queue & run**. You can pause, cancel, or refresh the page: it picks up where it left off. If any fail, **Retry failed** runs just those again.
-4. **Before the call:** read the snapshot, hooks and landmines. Edit any script in place and copy it. Set your first name in Settings and it's filled into every script for you. The bar at the top of each dossier stays put, so **Scripts** and **Next prospect** are always one click away.
+4. **Before the call:** read the snapshot, hooks, the **Corporate & OSINT footprint** card (Companies House facts, filing signals, podcasts, their own writing and code, and recent company news, every item linked) and the landmines. Edit any script in place and copy it. Set your first name in Settings and it's filled into every script for you. The bar at the top of each dossier stays put, so **Scripts** and **Next prospect** are always one click away.
 5. **During the call:** press **1–4** to open the right objection pivot instantly.
 6. **After the call:** choose the outcome, type rough notes, press **Format Notes**, then **Save & next prospect →**. The prospect's status updates and the next one opens.
 7. **History** lets you search, filter, export to Markdown or Excel-friendly CSV, and delete.
@@ -122,7 +141,7 @@ Press **?** at any time to see the keyboard shortcuts.
 
 ---
 
-## 7. Using this responsibly
+## 8. Using this responsibly
 
 This is a short, plain-English summary, not legal advice. If you're doing this for an employer or a university, follow their data-protection policy first.
 
@@ -130,6 +149,8 @@ This is a short, plain-English summary, not legal advice. If you're doing this f
 - **PECR** (the UK's rules on electronic marketing). Cold *emails* to individuals, including sole traders and some partnerships, generally need their prior consent; emails to people at limited companies are allowed if they're relevant to their job and always include a simple way to opt out. Marketing calls must identify who you are and stop if asked.
 - **TPS and CTPS.** Before any marketing call, check the number against the Telephone Preference Service (personal numbers) or the Corporate TPS (business numbers). Don't call registered numbers unless that person has specifically told you they're happy to hear from you. Most CRMs and calling platforms screen for this; if yours doesn't, ask whoever owns the data.
 - **Fundraising.** Telethon calls must follow the Fundraising Regulator's Code of Fundraising Practice: be honest, never pressure anyone, and take a "no", or any sign of hardship or vulnerability, as the end of the ask.
+- **Contact data from extensions.** Apollo, Lusha, Kaspr and similar tools each have their own terms on how their data may be used and stored. Fieldwork only merges what you paste, keeps it in your browser, and never sends it to the AI. Check numbers against the TPS/CTPS before dialling, as above.
+- **Companies House data** is public-register information, but still personal data when it's about a named director. Fieldwork keeps only their role, dates and other directorships: never their date of birth, nationality or address. In Telethon mode it's caller-only background, so never mention it on the call.
 - **Keep data off shared computers.** Fieldwork stores everything only in your browser. Don't use it on a shared or public computer, use the **Lock** button when you step away, and use **Clear all data** when you've finished a campaign. Don't save your API key in Settings on a machine other people use.
 
 ---
@@ -143,9 +164,12 @@ app/                 Pages, styles, fonts and the API routes
   api/test-key       The "Test key" button
   api/status         Passcode check for the lock screen
   api/config         Says whether the passcode is the insecure default
+  api/verify-contact Email domain MX check (free, DNS only)
+  api/companies-house  Stand-alone Companies House lookup
 components/          The user interface
+lib/contacts.ts      Contact waterfall: extract, normalise, deduplicate, rank
 lib/research         Prompts, response parsing and the safety checks
-lib/server           Passcode, rate limiting, Anthropic calls
+lib/server           Passcode, rate limiting, Anthropic calls, MX check, Companies House client
 lib/client           Browser storage, the Power Hour runner
 lib/fixtures         The three fictional demo dossiers
 tests/               Automated tests, with recorded sample API responses

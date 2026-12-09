@@ -53,6 +53,11 @@ describe("MX verification", () => {
     expect(res.calls).toEqual(["acme.co.uk"]);
   });
 
+  it("treats a failed lookup for a major provider as 'unchecked', not a dead domain", async () => {
+    const r = await verifyEmails(["someone@gmail.com"], fake({ "gmail.com": err("ENOTFOUND") }));
+    expect(r[0]!.status).toBe("error");
+  });
+
   it("rejects junk without a lookup", async () => {
     const r = await verifyEmails(["not-an-email"], fake({}));
     expect(r[0]!.status).toBe("invalid");

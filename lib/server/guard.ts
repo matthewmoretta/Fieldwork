@@ -150,6 +150,12 @@ export function resolveCredentials(req: Request) {
   return { apiKey, model, keySource: headerKey ? "browser" : apiKey ? "server" : "none" } as const;
 }
 
+/** v2: Companies House key, browser Settings override first, then COMPANIES_HOUSE_API_KEY. */
+export function resolveCompaniesHouseKey(req: Request): string {
+  const h = req.headers.get("x-companies-house-key")?.trim();
+  return (h && /^[A-Za-z0-9\-]{8,80}$/.test(h) ? h : "") || process.env.COMPANIES_HOUSE_API_KEY?.trim() || "";
+}
+
 export const DEFAULT_MODEL = "claude-sonnet-5-5";
 
 export async function readJson(req: Request, maxBytes = 1_000_000): Promise<unknown> {

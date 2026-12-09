@@ -40,6 +40,8 @@ export type Settings = {
   theme: Theme | null;
   callerName: string;
   offering: Record<Mode, string>;
+  /** v2: optional free Companies House API key. */
+  companiesHouseKey: string;
 };
 
 export type QueueState = {
@@ -54,4 +56,5 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: null,
   callerName: "",
   offering: { telethon: "", sdr: "" },
+  companiesHouseKey: "",
 };

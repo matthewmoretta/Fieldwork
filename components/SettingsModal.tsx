@@ -82,6 +82,25 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
         </section>
 
         <section className="flex flex-col gap-2 border-t border-hairline pt-4">
+          <div className="label-caps">UK Companies House (optional, free)</div>
+          <Field label="Companies House API key" htmlFor="fw-ch" hint={settings.companiesHouseKey ? "saved in this browser" : server?.hasServerCompaniesHouseKey ? "using server key" : "none: web search fallback"}>
+            <input
+              id="fw-ch"
+              type={show ? "text" : "password"}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={server?.hasServerCompaniesHouseKey ? "Leave blank to use COMPANIES_HOUSE_API_KEY" : "Paste your REST API key"}
+              className={cx(inputClass, "font-mono text-[12.5px]")}
+              value={settings.companiesHouseKey}
+              onChange={(e) => updateSettings({ companiesHouseKey: e.target.value.trim() })}
+            />
+          </Field>
+          <p className="text-[11.5px] leading-relaxed text-slate">
+            Adds company status, filings, charges and directorships to SDR dossiers (and senior alumni). Without a key, Fieldwork searches the Companies House website instead. Get one free at developer.company-information.service.gov.uk.
+          </p>
+        </section>
+
+        <section className="flex flex-col gap-2 border-t border-hairline pt-4">
           <div className="label-caps">Demo Mode</div>
           <div role="group" aria-label="Demo Mode" className="flex w-fit rounded-sm border border-hairline-strong p-0.5">
             {(

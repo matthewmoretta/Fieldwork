@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { buildWaterfall, summariseWaterfall } from "@/lib/contacts";
 import { MAX_PASTE_CHARS, ProspectInputSchema, hasAnchor, type Mode, type ProspectInputDraft } from "@/lib/schema";
 import { addRecords, createRecord, getState, isDemo, setActive, useStore } from "@/lib/client/store";
 import { researchRecord } from "@/lib/client/runner";
@@ -88,6 +89,10 @@ export function ProspectForm() {
   }
 
   const id = (k: string) => `${uid}-${k}`;
+  const waterfallSummary = useMemo(
+    () => summariseWaterfall(buildWaterfall({ text: d.pastedNotes ?? "", manualPhone: d.phone ?? "", manualEmail: d.email ?? "" })),
+    [d.pastedNotes, d.phone, d.email],
+  );
   const pasteLen = (d.pastedNotes ?? "").length;
 
   return (
@@ -156,7 +161,11 @@ export function ProspectForm() {
           aria-describedby={id("paste-help")}
         />
         <div id={id("paste-help")} className="flex items-center justify-between text-[11.5px] text-slate">
-          <span>{pasteLen > MAX_PASTE_CHARS ? "Over the limit: the server keeps the first 30,000 characters and will tell you." : "Treated as ground truth for identity."}</span>
+          <span aria-live="polite">
+            {pasteLen > MAX_PASTE_CHARS
+              ? "Over the limit: the server keeps the first 30,000 characters and will tell you."
+              : waterfallSummary || "Paste several extensions at once: contacts are merged and ranked."}
+          </span>
           <button type="button" className="font-mono text-[11px] text-slate underline underline-offset-4 hover:text-ink" onClick={() => setExpanded((x) => !x)} aria-expanded={expanded} aria-controls={id("paste")}>
             {expanded ? "Collapse" : "Expand"}
           </button>

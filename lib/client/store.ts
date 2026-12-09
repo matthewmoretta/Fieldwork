@@ -12,7 +12,7 @@ import * as persist from "./persist";
  * `getState()` so it never acts on a stale copy.
  */
 
-export type ServerStatus = { hasServerKey: boolean; serverModel: string };
+export type ServerStatus = { hasServerKey: boolean; serverModel: string; hasServerCompaniesHouseKey?: boolean };
 
 export type AppState = {
   hydrated: boolean;

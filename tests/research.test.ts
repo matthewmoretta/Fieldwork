@@ -98,3 +98,15 @@ describe("researchProspect (recorded responses, mocked client)", () => {
     await expect(researchProspect({ client, model: "m", deadline }, prospect)).rejects.toMatchObject({ code: "timeout" });
   });
 });
+
+describe("contact redaction (v2)", () => {
+  it("never sends pasted phone numbers or emails to the model", async () => {
+    const { client, create } = fakeClient([structuredClone(endTurn)]);
+    const p = ProspectInputSchema.parse({ ...prospect, pastedNotes: "Apollo\nMobile: 07700 900123\npriya@halden-analytics.example\nVP Engineering at Halden" });
+    await researchProspect({ client, model: "m", deadline: createDeadline() }, p);
+    const sent = JSON.stringify((create.mock.calls[0] as unknown[])[0]);
+    expect(sent).not.toContain("07700 900123");
+    expect(sent).not.toContain("priya@halden-analytics.example");
+    expect(sent).toContain("VP Engineering at Halden");
+  });
+});

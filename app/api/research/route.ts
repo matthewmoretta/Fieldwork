@@ -1,5 +1,6 @@
 import { ResearchRequestSchema, hasAnchor } from "@/lib/schema";
-import { errorResponse, guard, okResponse, readJson, resolveCredentials } from "@/lib/server/guard";
+import { errorResponse, guard, okResponse, readJson, resolveCompaniesHouseKey, resolveCredentials } from "@/lib/server/guard";
+import { makeChGet } from "@/lib/server/companiesHouse";
 import { createDeadline, FieldworkError, isValidModelSlug, makeClient } from "@/lib/server/anthropic";
 import { researchProspect } from "@/lib/server/research";
 
@@ -34,7 +35,9 @@ export async function POST(req: Request) {
 
   const deadline = createDeadline();
   try {
-    const dossier = await researchProspect({ client: makeClient(apiKey), model, deadline }, parsed.data.prospect, parsed.data.context);
+    const chKey = resolveCompaniesHouseKey(req);
+    const chGet = chKey ? makeChGet(chKey, 5_000) : null;
+    const dossier = await researchProspect({ client: makeClient(apiKey), model, deadline, chGet }, parsed.data.prospect, parsed.data.context);
     return okResponse({ dossier });
   } catch (err) {
     if (err instanceof FieldworkError) return errorResponse(err.code, err.message);

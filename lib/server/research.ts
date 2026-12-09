@@ -1,6 +1,6 @@
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
-import type { CallerContext, Dossier, ModelOutput, ProspectInput, SdrModelOutput } from "@/lib/schema";
+import type { CallerContext, CorporateFootprint, Dossier, ModelOutput, ProspectInput, SdrModelOutput } from "@/lib/schema";
 import { COLD_EMAIL_WORD_LIMIT, LINKEDIN_NOTE_CHAR_LIMIT, MAX_PASTE_CHARS } from "@/lib/schema";
 import { buildDossier } from "@/lib/research/build";
 import {
@@ -14,6 +14,8 @@ import {
 } from "@/lib/research/parse";
 import { repairPrompt, systemPrompt, tightenPrompt, userPrompt } from "@/lib/research/prompts";
 import { countChars, countWords, truncatePaste } from "@/lib/text";
+import { redactContacts } from "@/lib/contacts";
+import { CompaniesHouseError, guessCompany, lookupCorporateFootprint, type ChGet } from "./companiesHouse";
 import { FieldworkError, mapAnthropicError, type Deadline } from "./anthropic";
 
 /** Up to ~5 searches per dossier keeps cost and time predictable. */
@@ -44,7 +46,39 @@ export type ResearchDeps = {
   client: Anthropic;
   model: string;
   deadline: Deadline;
+  /** v2: optional Companies House getter (present when a CH key is configured). */
+  chGet?: ChGet | null;
 };
+
+/** Telethon: only senior alumni get a Companies House check (most alumni are private individuals). */
+export function wantsCompaniesHouse(p: ProspectInput, now = new Date()): boolean {
+  if (p.mode === "sdr") return true;
+  const year = Number(p.gradYear);
+  const senior = /\b(director|chief|head|partner|founder|owner|vp|vice president|ceo|cfo|cto|coo|chair|president|principal|managing)\b/i.test(p.roleCompany ?? "");
+  return senior || (Number.isFinite(year) && year > 1900 && now.getFullYear() - year >= 15);
+}
+
+/** Up to ~6s for Companies House, never more than a fifth of what's left. */
+async function fetchCorporate(deps: ResearchDeps, prospect: ProspectInput, notes: string[]): Promise<CorporateFootprint | null> {
+  if (!deps.chGet || !wantsCompaniesHouse(prospect)) return null;
+  const company = guessCompany(prospect.roleCompany ?? "");
+  if (!company) {
+    notes.push("Companies House skipped: no company name in Role / company.");
+    return null;
+  }
+  const budget = Math.min(6_000, Math.max(0, deps.deadline.remaining() / 5));
+  try {
+    const result = await Promise.race([
+      lookupCorporateFootprint(deps.chGet, { company, person: prospect.fullName }),
+      new Promise<never>((_, rej) => setTimeout(() => rej(new CompaniesHouseError("timeout", "Companies House took too long.")), budget)),
+    ]);
+    if (!result) notes.push(`No Companies House match for “${company}”.`);
+    return result;
+  } catch (e) {
+    notes.push(e instanceof CompaniesHouseError ? `Companies House: ${e.message}` : "Companies House lookup failed.");
+    return null;
+  }
+}
 
 function timeLeft(deadline: Deadline, needMs: number) {
   const left = deadline.remaining();
@@ -145,12 +179,14 @@ async function tightenSdr(deps: ResearchDeps, out: SdrModelOutput): Promise<{ ou
 export async function researchProspect(deps: ResearchDeps, prospect: ProspectInput, context?: CallerContext): Promise<Dossier> {
   const { text: pasted, truncated } = truncatePaste(prospect.pastedNotes ?? "", MAX_PASTE_CHARS);
   const system = systemPrompt(prospect.mode, todayUk());
-  const user = userPrompt(prospect, pasted, context);
+  const notes: string[] = [];
+  const corporate = await fetchCorporate(deps, prospect, notes);
+  // Phones and emails from extension dumps never go to the model: research doesn't need them.
+  const user = userPrompt(prospect, redactContacts(pasted), context, corporate);
 
   const { blocks, stopReason } = await runSearchTurn(deps, system, user);
   const text = concatText(blocks);
   const { sources, errors } = collectSearchResults(blocks);
-  const notes: string[] = [];
   if (errors.length) notes.push(`Some searches failed (${[...new Set(errors)].join(", ")}); the dossier leans more on your pasted notes.`);
   if (stopReason === "max_tokens") notes.push("The response hit its length limit and was repaired.");
   if (stopReason === "pause_turn") notes.push("The search turn was still running when time ran short.");
@@ -188,5 +224,6 @@ export async function researchProspect(deps: ResearchDeps, prospect: ProspectInp
     repaired,
     emailRegenerated,
     notes,
+    corporate,
   });
 }

@@ -147,7 +147,7 @@ export function Scripts({ rec, d }: { rec: ProspectRecord; d: Dossier }) {
   const p = (t: string) => personalise(t, name);
   return (
     <div className="rounded-md border border-hairline bg-sheet p-6">
-      <SectionHead index="05" title="Ready-to-fire scripts" aside={<span className="font-mono text-[10.5px] text-slate">edit in place, then copy</span>} />
+      <SectionHead index="06" title="Ready-to-fire scripts" aside={<span className="font-mono text-[10.5px] text-slate">edit in place, then copy</span>} />
       {d.mode === "telethon" ? (
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="lg:col-span-2">

@@ -110,6 +110,75 @@ export const ObjectionSchema = z.object({
   pivot: z.string().min(1),
 });
 
+/* v2: public footprint (podcasts, own writing and code, commercial catalysts) */
+export const FOOTPRINT_CATEGORIES = ["Podcast & video", "Own writing & code", "Commercial catalyst"] as const;
+export const FootprintItemSchema = z.object({
+  category: caseless(FOOTPRINT_CATEGORIES),
+  title: z.string().min(1),
+  detail: looseString,
+  sourceUrl: z.string().min(1),
+  sourceDate: nullableDate,
+});
+
+/* v2: Companies House facts the model found via site: search (fallback when there's no API key) */
+export const ModelCorporateSchema = z
+  .object({
+    companyName: z.string().min(1),
+    companyNumber: looseString,
+    status: looseString,
+    incorporatedOn: looseString,
+    city: looseString,
+    sicCodes: cappedArray(z.string(), 6),
+    sourceUrl: z.string().min(1),
+    officerRole: looseString,
+    officerAppointedOn: looseString,
+    otherDirectorships: cappedArray(z.string(), 8),
+    signals: cappedArray(
+      z.object({ label: z.string().min(1), detail: looseString, date: nullableDate, sourceUrl: z.string().min(1) }),
+      6,
+    ),
+  })
+  .nullish()
+  .catch(null);
+
+/* v2: the normalised corporate card, from the API or from verified web results */
+export const CorporateFootprintSchema = z.object({
+  source: z.enum(["companies-house-api", "web-search"]),
+  company: z
+    .object({
+      name: z.string(),
+      number: z.string().nullable(),
+      status: z.string().nullable(),
+      incorporatedOn: z.string().nullable(),
+      city: z.string().nullable(),
+      sic: z.array(z.object({ code: z.string(), label: z.string().nullable() })),
+      url: z.string().nullable(),
+    })
+    .nullable(),
+  officer: z
+    .object({
+      name: z.string(),
+      role: z.string(),
+      appointedOn: z.string().nullable(),
+      isPsc: z.boolean(),
+      otherActive: z.array(z.object({ company: z.string(), role: z.string(), appointedOn: z.string().nullable() })),
+      url: z.string().nullable(),
+    })
+    .nullable(),
+  signals: z.array(
+    z.object({
+      label: z.string(),
+      detail: z.string(),
+      date: z.string().nullable(),
+      tone: z.enum(["neutral", "watch", "positive"]),
+      url: z.string().nullable(),
+    }),
+  ),
+  notes: z.array(z.string()),
+  retrievedAt: z.string(),
+});
+export type CorporateFootprint = z.infer<typeof CorporateFootprintSchema>;
+
 export const TelethonScriptsSchema = z.object({
   opener: z.string().min(1),
   rapportQuestions: z
@@ -150,6 +219,8 @@ const ModelBase = z.object({
     .array(ObjectionSchema)
     .min(1)
     .transform((a) => a.slice(0, 6)),
+  footprint: cappedArray(FootprintItemSchema.catch(null as never), 8).transform((a) => a.filter(Boolean)),
+  corporate: ModelCorporateSchema,
 });
 
 export const TelethonModelOutputSchema = ModelBase.extend({
@@ -210,10 +281,16 @@ export const DossierMetaSchema = z.object({
 });
 export type DossierMeta = z.infer<typeof DossierMetaSchema>;
 
+export const DossierFootprintItemSchema = FootprintItemSchema.extend({ stale: z.boolean() });
+export type DossierFootprintItem = z.infer<typeof DossierFootprintItemSchema>;
+
 const DossierBase = ModelBase.extend({
   hooks: z.array(DossierHookSchema),
   verifiedFacts: z.array(FactSchema),
   meta: DossierMetaSchema,
+  // v2 fields default so dossiers saved by v1 still load.
+  footprint: z.array(DossierFootprintItemSchema).default([]),
+  corporate: CorporateFootprintSchema.nullable().default(null),
 });
 
 export const DossierSchema = z.discriminatedUnion("mode", [
@@ -326,6 +403,7 @@ export const DebriefResponseSchema = z.union([
 export const StatusResponseSchema = z.object({
   ok: z.literal(true),
   hasServerKey: z.boolean(),
+  hasServerCompaniesHouseKey: z.boolean().optional().default(false),
   serverModel: z.string(),
 });
 

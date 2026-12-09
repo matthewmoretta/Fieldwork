@@ -14,6 +14,8 @@ import { Objections } from "./Objections";
 import { Debrief } from "./Debrief";
 import { MODE_LABEL } from "./Header";
 import { ErrorBoundary } from "./ErrorBoundary";
+import { ContactWaterfall } from "./ContactWaterfall";
+import { CorporateCard } from "./CorporateCard";
 
 export function DossierPanel() {
   const records = useStore((s) => s.records);
@@ -164,8 +166,6 @@ const CONF_TONE = { High: "accent", Medium: "warn", Low: "danger" } as const;
 function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }) {
   const [clue, setClue] = useState("");
   const [rerunning, setRerunning] = useState(false);
-  const phone = rec.input.phone;
-  const email = rec.input.email;
   const low = d.identityConfidence === "Low";
 
   async function rerun(e: FormEvent) {
@@ -231,12 +231,7 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
               {d.name}
             </h1>
             <p className="mt-1.5 text-[15px] text-slate">{[d.currentRole, d.company].filter(Boolean).join(" · ")}</p>
-            {(phone || email) && (
-              <div className="mt-4 flex flex-wrap gap-2">
-                {phone && <ContactPill href={`tel:${phone.replace(/[^\d+]/g, "")}`} value={phone} label="Phone" />}
-                {email && <ContactPill href={`mailto:${encodeURIComponent(email).replace("%40", "@")}`} value={email} label="Email" />}
-              </div>
-            )}
+            <ContactWaterfall rec={rec} />
           </div>
           <div className="flex min-w-[240px] max-w-[320px] flex-col gap-2 lg:border-l lg:border-hairline lg:pl-6">
             <div className="label-caps">Identity confidence</div>
@@ -328,11 +323,13 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
                 ))}
               </ol>
             </div>
+
+            <CorporateCard rec={rec} d={d} />
           </div>
 
           <div className="flex flex-col gap-6">
             <div className="rounded-md border border-hairline bg-sheet p-6">
-              <SectionHead index="03" title="Landmines & tone" aside={<span className="font-mono text-[10.5px] text-slate">what not to say</span>} />
+              <SectionHead index="04" title="Landmines & tone" aside={<span className="font-mono text-[10.5px] text-slate">what not to say</span>} />
               {d.landmines.sensitivities.length > 0 && (
                 <ul className="mb-4 flex flex-col gap-2">
                   {d.landmines.sensitivities.map((s, i) => (
@@ -376,23 +373,10 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
   );
 }
 
-function ContactPill({ href, value, label }: { href: string; value: string; label: string }) {
-  return (
-    <span className="inline-flex items-center rounded-sm border border-hairline-strong bg-sheet">
-      <a href={href} className="flex h-8 items-center gap-2 px-2.5 font-mono text-[12.5px] text-ink hover:text-accent-text" aria-label={`${label}: ${value}`}>
-        <span className="text-[10px] uppercase tracking-wide text-slate">{label}</span>
-        {value}
-      </a>
-      <span className="h-5 w-px bg-hairline" aria-hidden />
-      <CopyButton text={value} label="Copy" what={label.toLowerCase()} className="!h-8" />
-    </span>
-  );
-}
-
 function FactsAndInferences({ d }: { d: DossierT }) {
   return (
     <div className="rounded-md border border-hairline bg-sheet p-6">
-      <SectionHead index="04" title="Facts vs inferences" />
+      <SectionHead index="05" title="Facts vs inferences" />
       <div className="label-caps mb-1.5 !text-accent-text">Verified</div>
       {d.verifiedFacts.length ? (
         <ul className="mb-4 flex flex-col gap-2">

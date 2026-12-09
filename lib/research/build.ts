@@ -1,4 +1,4 @@
-import type { BannedHit, Dossier, DossierHook, Mode, ModelOutput, Source } from "@/lib/schema";
+import type { BannedHit, CorporateFootprint, Dossier, DossierFootprintItem, DossierHook, Mode, ModelOutput, Source } from "@/lib/schema";
 import { extractUrls, isStale, normaliseUrl, parseLooseDate, scanFields } from "@/lib/text";
 
 /**
@@ -24,6 +24,8 @@ export type BuildContext = {
   demo?: boolean;
   notes?: string[];
   now?: Date;
+  /** v2: facts already fetched from the Companies House API (trusted; its links are allowed). */
+  corporate?: CorporateFootprint | null;
 };
 
 export const PASTED_NOTES_SOURCE = "pasted-notes";
@@ -41,6 +43,12 @@ export function buildDossier(output: ModelOutput, ctx: BuildContext): Dossier {
     if (key && !allowed.has(key)) allowed.set(key, { url: u, title: null, pageAge: null });
   }
   const pasted = new Set(extractUrls(ctx.pastedText).map(normaliseUrl).filter(Boolean) as string[]);
+  // Links we fetched ourselves from the Companies House API are real, so the model may cite them.
+  const apiUrls = [ctx.corporate?.company?.url, ctx.corporate?.officer?.url, ...(ctx.corporate?.signals ?? []).map((s) => s.url)];
+  for (const u of apiUrls) {
+    const key = u ? normaliseUrl(u) : null;
+    if (key && !allowed.has(key)) allowed.set(key, { url: u!, title: "Companies House", pageAge: null });
+  }
 
   const lookup = (url: string | null): { verified: boolean; source?: Source } => {
     if (!url) return { verified: false };
@@ -89,6 +97,51 @@ export function buildDossier(output: ModelOutput, ctx: BuildContext): Dossier {
     };
   });
 
+  // v2: public footprint. A footprint item IS a link, so an unverified one is dropped, not downgraded.
+  let droppedFootprint = 0;
+  const footprint: DossierFootprintItem[] = [];
+  for (const f of output.footprint ?? []) {
+    const check = lookup(f.sourceUrl);
+    if (!check.verified) {
+      droppedFootprint++;
+      continue;
+    }
+    const date = f.sourceDate ?? check.source?.pageAge ?? null;
+    footprint.push({ ...f, sourceDate: date, stale: isStale(parseLooseDate(date, now), now) });
+  }
+
+  // v2: corporate card. API data wins; otherwise use the model's site: search findings, verified link by link.
+  let corporate: CorporateFootprint | null = ctx.corporate ?? null;
+  const mc = output.corporate;
+  if (!corporate && mc && lookup(mc.sourceUrl).verified) {
+    const signals = (mc.signals ?? [])
+      .filter((s) => lookup(s.sourceUrl).verified)
+      .map((s) => ({ label: s.label, detail: s.detail, date: s.date, tone: "neutral" as const, url: s.sourceUrl }));
+    corporate = {
+      source: "web-search",
+      company: {
+        name: mc.companyName,
+        number: mc.companyNumber || null,
+        status: mc.status || null,
+        incorporatedOn: mc.incorporatedOn || null,
+        city: mc.city || null,
+        sic: (mc.sicCodes ?? []).map((c) => {
+          const m = c.match(/\d{5}/);
+          return { code: m ? m[0] : c, label: m ? c.replace(m[0], "").replace(/^[\s\-:–]+/, "").trim() || null : null };
+        }),
+        url: mc.sourceUrl,
+      },
+      officer: mc.officerRole
+        ? { name: output.name, role: mc.officerRole, appointedOn: mc.officerAppointedOn || null, isPsc: /significant control|psc/i.test(mc.officerRole), otherActive: (mc.otherDirectorships ?? []).map((c) => ({ company: c, role: "Director", appointedOn: null })), url: mc.sourceUrl }
+        : null,
+      signals,
+      notes: ["From Companies House pages found by web search (no API key set). Add a free key in Settings for fuller, faster data."],
+      retrievedAt: now.toISOString(),
+    };
+  } else if (!corporate && mc) {
+    droppedFootprint++;
+  }
+
   const bannedPhrases = scanDossierText(output);
 
   const meta: Dossier["meta"] = {
@@ -104,7 +157,7 @@ export function buildDossier(output: ModelOutput, ctx: BuildContext): Dossier {
     strippedHookLinks,
     repaired: ctx.repaired,
     emailRegenerated: ctx.emailRegenerated,
-    notes: ctx.notes ?? [],
+    notes: [...(ctx.notes ?? []), ...(droppedFootprint ? [`${droppedFootprint} footprint link${droppedFootprint > 1 ? "s" : ""} couldn't be verified against the search results and ${droppedFootprint > 1 ? "were" : "was"} left out.`] : [])],
   };
 
   const base = {
@@ -120,6 +173,8 @@ export function buildDossier(output: ModelOutput, ctx: BuildContext): Dossier {
     inferences,
     landmines: output.landmines,
     objections: output.objections.slice(0, 4),
+    footprint,
+    corporate,
     meta,
   };
 

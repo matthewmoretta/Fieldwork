@@ -10,6 +10,7 @@ export async function POST(req: Request) {
   if (blocked) return blocked;
   return okResponse({
     hasServerKey: Boolean(process.env.ANTHROPIC_API_KEY?.trim()),
+    hasServerCompaniesHouseKey: Boolean(process.env.COMPANIES_HOUSE_API_KEY?.trim()),
     serverModel: process.env.ANTHROPIC_MODEL?.trim() || DEFAULT_MODEL,
   });
 }

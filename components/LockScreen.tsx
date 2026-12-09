@@ -27,15 +27,12 @@ export function LockScreen() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-paper px-4">
-      <form onSubmit={onSubmit} className="w-full max-w-[380px] rounded-md border border-hairline bg-sheet p-8">
-        <div className="label-caps mb-6 flex items-center justify-between">
-          <span>Fieldwork</span>
-          <span className="font-mono normal-case tracking-normal">No. 001</span>
-        </div>
-        <h1 className="font-serif text-[34px] leading-[1.05] text-ink">
+      <form onSubmit={onSubmit} className="w-full max-w-[380px] rounded-md border border-hairline bg-sheet p-8 shadow-[var(--shadow)]">
+        <div className="mb-8 font-display text-[15px] font-bold text-ink">Fieldwork</div>
+        <h1 className="font-display text-[30px] font-semibold leading-[1.1] text-ink">
           Call dossiers,
           <br />
-          <span className="italic text-slate">before you dial.</span>
+          <span className="text-slate">before you dial.</span>
         </h1>
         <p className="mt-3 text-[13.5px] leading-relaxed text-slate">Enter the passcode to open the workspace.</p>
         <label htmlFor="fw-passcode" className="mt-6 block text-[12px] font-medium text-ink">
@@ -48,7 +45,7 @@ export function LockScreen() {
           autoFocus
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          className={`${inputClass} mt-1 font-mono`}
+          className={`${inputClass} mt-1`}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "fw-passcode-err" : undefined}
         />

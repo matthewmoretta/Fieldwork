@@ -18,7 +18,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey: st
     if (!this.state.failed) return this.props.children;
     return (
       <div role="alert" className="rounded-md border border-danger-line bg-sheet p-8">
-        <h2 className="font-serif text-[24px] text-ink">This dossier couldn&apos;t be shown.</h2>
+        <h2 className="font-display text-[20px] font-semibold text-ink">This dossier couldn&apos;t be shown.</h2>
         <p className="mt-2 max-w-[60ch] text-[13.5px] leading-relaxed text-slate">Something in it didn&apos;t display properly. Your other prospects are fine: pick another from the list, or research this one again.</p>
       </div>
     );

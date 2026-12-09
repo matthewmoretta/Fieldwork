@@ -219,4 +219,4 @@ lib/fixtures         The three fictional demo dossiers
 tests/               Automated tests, with recorded sample API responses
 ```
 
-Fonts (Newsreader, Inter and JetBrains Mono) are self-hosted under the SIL Open Font Licence; see `app/fonts/OFL-LICENSE.txt`.
+Fonts (Plus Jakarta Sans, Inter and JetBrains Mono) are self-hosted under the SIL Open Font Licence; see `app/fonts/OFL-LICENSE.txt`.

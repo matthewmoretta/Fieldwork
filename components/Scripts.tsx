@@ -77,7 +77,7 @@ function ScriptBlock({
       <div className="flex items-center justify-between gap-2">
         <label htmlFor={id} className="flex items-center gap-2 text-[12.5px] font-semibold text-ink">
           {label}
-          {edited && <span className="font-mono text-[10px] font-normal uppercase tracking-wide text-slate">edited</span>}
+          {edited && <span className="text-[11px] font-normal text-slate">Edited</span>}
         </label>
         <div className="flex items-center gap-1.5">
           {counter && (
@@ -89,7 +89,7 @@ function ScriptBlock({
             <Button
               size="sm"
               variant="ghost"
-              className="font-mono !text-[11px] uppercase"
+              className="!text-[12px]"
               onClick={() => {
                 setValue(original);
                 commit(original);
@@ -147,7 +147,7 @@ export function Scripts({ rec, d }: { rec: ProspectRecord; d: Dossier }) {
   const p = (t: string) => personalise(t, name);
   return (
     <div className="rounded-md border border-hairline bg-sheet p-6">
-      <SectionHead index="06" title="Ready-to-fire scripts" aside={<span className="font-mono text-[10.5px] text-slate">edit in place, then copy</span>} />
+      <SectionHead index="06" title="Ready-to-fire scripts" />
       {d.mode === "telethon" ? (
         <div className="grid gap-5 lg:grid-cols-2">
           <div className="lg:col-span-2">

@@ -130,9 +130,9 @@ export function ProspectForm() {
   return (
     <form ref={formRef} onSubmit={submit} onKeyDown={onKeyDown} className="flex flex-col gap-3.5 px-4 py-5 min-[900px]:px-5" noValidate aria-describedby={error ? id("err") : undefined}>
       <div className="flex items-baseline justify-between">
-        <h2 className="font-serif text-[20px] leading-none text-ink">{mode === "telethon" ? "Who are you calling?" : "Who's the buyer?"}</h2>
+        <h2 className="font-display text-[17px] font-semibold leading-none text-ink">{mode === "telethon" ? "Who are you calling?" : "Who's the buyer?"}</h2>
         {demo && (
-          <button type="button" onClick={loadExample} className="font-mono text-[11px] text-accent-text underline decoration-hairline-strong underline-offset-4 hover:decoration-current">
+          <button type="button" onClick={loadExample} className="text-[11px] font-medium text-accent-text transition-colors hover:text-ink">
             Fill an example
           </button>
         )}
@@ -152,7 +152,7 @@ export function ProspectForm() {
           </Field>
           <div className="grid grid-cols-[96px_1fr] gap-3">
             <Field label="Grad year" htmlFor={id("gy")}>
-              <input id={id("gy")} inputMode="numeric" maxLength={4} autoComplete="off" className={`${inputClass} font-mono`} placeholder="2004" value={d.gradYear} onChange={(e) => set("gradYear", e.target.value.replace(/[^\d]/g, ""))} />
+              <input id={id("gy")} inputMode="numeric" maxLength={4} autoComplete="off" className={`${inputClass}`} placeholder="2004" value={d.gradYear} onChange={(e) => set("gradYear", e.target.value.replace(/[^\d]/g, ""))} />
             </Field>
             <Field label="Subject" htmlFor={id("subj")}>
               <input id={id("subj")} autoComplete="off" className={inputClass} placeholder="e.g. BA Economics" value={d.subject} onChange={(e) => set("subject", e.target.value)} />
@@ -161,7 +161,7 @@ export function ProspectForm() {
         </>
       ) : (
         <Field label="LinkedIn URL" htmlFor={id("li")}>
-          <input id={id("li")} type="url" autoComplete="off" className={`${inputClass} font-mono text-[12.5px]`} placeholder="https://www.linkedin.com/in/…" value={d.linkedinUrl} onChange={(e) => set("linkedinUrl", e.target.value)} />
+          <input id={id("li")} type="url" autoComplete="off" className={`${inputClass} text-[12.5px]`} placeholder="https://www.linkedin.com/in/…" value={d.linkedinUrl} onChange={(e) => set("linkedinUrl", e.target.value)} />
         </Field>
       )}
 
@@ -185,7 +185,7 @@ export function ProspectForm() {
       >
         <textarea
           id={id("paste")}
-          className={cx(textareaClass, "font-mono text-[12px]")}
+          className={cx(textareaClass, " text-[12px]")}
           rows={expanded ? 16 : 4}
           value={d.pastedNotes}
           onChange={(e) => set("pastedNotes", e.target.value)}
@@ -198,7 +198,7 @@ export function ProspectForm() {
               ? "Over the limit: the server keeps the first 30,000 characters and will tell you."
               : waterfallSummary || "Paste several extensions at once: contacts are merged and ranked."}
           </span>
-          <button type="button" className="font-mono text-[11px] text-slate underline underline-offset-4 hover:text-ink" onClick={() => setExpanded((x) => !x)} aria-expanded={expanded} aria-controls={id("paste")}>
+          <button type="button" className="text-[11px] font-medium text-slate transition-colors hover:text-ink" onClick={() => setExpanded((x) => !x)} aria-expanded={expanded} aria-controls={id("paste")}>
             {expanded ? "Collapse" : "Expand"}
           </button>
         </div>
@@ -232,10 +232,10 @@ export function ProspectForm() {
         <Button type="submit" variant="primary" disabled={busy} className="shrink-0" aria-keyshortcuts="Control+Enter Meta+Enter">
           {busy ? "Researching…" : "Build dossier"}
           <span aria-hidden className="ml-1 flex items-center gap-0.5 opacity-80">
-            <Kbd className="!border-accent-ink/30 !text-accent-ink">
+            <Kbd className="!border-accent-ink/20 !bg-transparent !text-accent-ink/70">
               <ModKey />
             </Kbd>
-            <Kbd className="!border-accent-ink/30 !text-accent-ink">↵</Kbd>
+            <Kbd className="!border-accent-ink/20 !bg-transparent !text-accent-ink/70">↵</Kbd>
           </span>
         </Button>
       </div>

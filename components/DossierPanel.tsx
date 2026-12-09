@@ -28,20 +28,20 @@ export function DossierPanel() {
       <div className="mx-auto w-full max-w-[1040px] px-4 py-5 min-[900px]:px-8 min-[900px]:py-7">
         {rec && (
           <div className="sticky top-0 z-20 -mx-4 mb-4 flex items-center justify-between gap-3 border-b border-hairline bg-paper/95 px-4 py-2 backdrop-blur min-[900px]:top-14 min-[900px]:-mx-8 min-[900px]:px-8">
-            <nav aria-label="Dossier sections" className="flex min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap font-mono text-[11px] text-slate sm:gap-4">
+            <nav aria-label="Dossier sections" className="flex min-w-0 items-center gap-3 overflow-x-auto whitespace-nowrap text-[12px] font-medium text-slate sm:gap-5">
               {rec.dossier && (
                 <>
-                  <a href="#before" className="hover:text-ink">
-                    A · Before
+                  <a href="#before" className="transition-colors hover:text-ink">
+                    Before
                   </a>
                   <a href="#scripts" className="hover:text-ink">
                     Scripts
                   </a>
                   <a href="#during" className="hover:text-ink">
-                    B · During
+                    During
                   </a>
                   <a href="#after" className="hover:text-ink">
-                    C · After
+                    After
                   </a>
                 </>
               )}
@@ -74,11 +74,8 @@ function EmptyState() {
   const mode = useStore((s) => s.mode);
   return (
     <div className="rounded-md border border-hairline bg-sheet px-8 py-12 min-[900px]:px-12">
-      <div className="label-caps mb-6 flex justify-between">
-        <span>{MODE_LABEL[mode].title}</span>
-        <span className="font-mono normal-case tracking-normal">Dossier · blank</span>
-      </div>
-      <h1 className="max-w-[18ch] font-serif text-[40px] leading-[1.02] tracking-[-0.01em] text-ink">Thirty seconds of reading before every dial.</h1>
+      <div className="label-caps mb-6">{MODE_LABEL[mode].title}</div>
+      <h1 className="max-w-[18ch] font-display text-[38px] font-semibold leading-[1.05] text-ink">Thirty seconds of reading before every dial.</h1>
       <p className="mt-4 max-w-[56ch] text-[14.5px] leading-relaxed text-slate">
         {mode === "telethon"
           ? "Enter an alumnus or alumna on the left. Fieldwork reads their record, does light public research, and gives you an opener, rapport questions and a gentle route into the ask."
@@ -86,14 +83,12 @@ function EmptyState() {
       </p>
       <ol className="mt-10 grid gap-px overflow-hidden rounded-sm border border-hairline bg-hairline sm:grid-cols-3">
         {[
-          ["A", "Before the call", "Identity check, snapshot, three ranked hooks, landmines and scripts."],
-          ["B", "During the call", "Four objection pivots, ready instantly. Press 1–4."],
-          ["C", "After the call", "Rough notes in, clean CRM notes and a follow-up out."],
-        ].map(([k, t, d]) => (
-          <li key={k} className="bg-sheet p-4">
-            <div className="font-mono text-[11px] text-slate">{k}</div>
-            <div className="mt-1 font-serif text-[18px] text-ink">{t}</div>
-            <p className="mt-1 text-[12.5px] leading-relaxed text-slate">{d}</p>
+          "Before the call",
+          "During the call",
+          "After the call",
+        ].map((t) => (
+          <li key={t} className="bg-sheet px-4 py-3.5">
+            <div className="font-display text-[14.5px] font-semibold text-ink">{t}</div>
           </li>
         ))}
       </ol>
@@ -108,7 +103,7 @@ function Researching({ rec }: { rec: ProspectRecord }) {
       <div className="label-caps mb-4 flex items-center gap-2">
         <Spinner /> Researching{rec.attempts > 1 ? " · retry" : ""}
       </div>
-      <h1 className="font-serif text-[34px] leading-tight text-ink">{rec.input.fullName}</h1>
+      <h1 className="font-display text-[30px] font-semibold leading-tight text-ink">{rec.input.fullName}</h1>
       <p className="mt-1 text-[14px] text-slate">{rec.input.roleCompany}</p>
       <p className="mt-6 max-w-[60ch] text-[13px] leading-relaxed text-slate">Checking identity anchors, running up to five anchored searches and verifying every link against the real results. This usually takes 20–45 seconds.</p>
       <div className="mt-8 space-y-3" aria-hidden>
@@ -127,7 +122,7 @@ function FailedOrQueued({ rec }: { rec: ProspectRecord }) {
       <div className="mb-3 flex items-center gap-2">
         <StatusTag status={rec.status} />
       </div>
-      <h1 className="font-serif text-[34px] leading-tight text-ink">{rec.input.fullName}</h1>
+      <h1 className="font-display text-[30px] font-semibold leading-tight text-ink">{rec.input.fullName}</h1>
       <p className="mt-1 text-[14px] text-slate">{rec.input.roleCompany}</p>
       {rec.error ? (
         <p role="alert" className="mt-5 max-w-[64ch] rounded-sm border border-danger-line bg-danger-soft px-3 py-2 text-[13px] text-danger">
@@ -205,7 +200,7 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
             {d.meta.demo && <Badge tone="warn">Sample</Badge>}
           </div>
           <div className="flex items-center gap-3">
-            <span className="font-mono text-[10.5px] text-slate" title="When this dossier was generated">
+            <span className="text-[11px] text-slate" title="When this dossier was generated">
               {formatUkDateTime(d.meta.generatedAt)}
               {d.meta.searchCount ? ` · ${d.meta.searchCount} search${d.meta.searchCount > 1 ? "es" : ""}` : ""}
             </span>
@@ -216,7 +211,7 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
               id="fw-status"
               value={rec.status}
               onChange={(e) => setStatus(rec.id, e.target.value as Status)}
-              className="h-7 rounded-xs border border-hairline-strong bg-sheet px-1.5 font-mono text-[11px] uppercase text-ink"
+              className="h-7 rounded-sm border border-hairline-strong bg-raised px-2 text-[11.5px] text-ink"
             >
               {STATUSES.filter((s) => s !== "Researching" && s !== "Queued").map((s) => (
                 <option key={s}>{s}</option>
@@ -227,7 +222,7 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
 
         <div className="grid gap-6 px-6 pb-6 pt-5 lg:grid-cols-[1fr_auto]">
           <div className="min-w-0">
-            <h1 id="dossier-name" className="font-serif text-[40px] leading-[1.02] tracking-[-0.015em] text-ink">
+            <h1 id="dossier-name" className="font-display text-[36px] font-semibold leading-[1.05] text-ink">
               {d.name}
             </h1>
             <p className="mt-1.5 text-[15px] text-slate">{[d.currentRole, d.company].filter(Boolean).join(" · ")}</p>
@@ -280,24 +275,22 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
       {/* --------------------------- A. Before ------------------------------ */}
       <div id="before" className="scroll-mt-28">
         <div className="mb-3 flex items-baseline gap-3">
-          <span className="font-mono text-[11px] text-slate">A</span>
-          <h2 className="font-serif text-[24px] italic leading-none text-ink">Before the call</h2>
-          <span className="font-mono text-[11px] text-slate">the 30-second brief</span>
+          <h2 className="font-display text-[20px] font-semibold leading-none text-ink">Before the call</h2>
         </div>
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-6">
             <div className="rounded-md border border-hairline bg-sheet p-6">
               <SectionHead index="01" title="15-second snapshot" aside={<CopyButton text={d.snapshot} what="snapshot" />} />
-              <p className="font-serif text-[19px] leading-[1.45] text-ink">{d.snapshot}</p>
+              <p className="text-[16px] leading-[1.6] text-ink">{d.snapshot}</p>
             </div>
 
             <div className="rounded-md border border-hairline bg-sheet p-6">
-              <SectionHead index="02" title="Top 3 conversation hooks" aside={<span className="font-mono text-[10.5px] text-slate">strongest first</span>} />
+              <SectionHead index="02" title="Top 3 conversation hooks" />
               <ol className="flex flex-col divide-y divide-hairline">
                 {d.hooks.map((h) => (
                   <li key={h.rank} className="flex gap-4 py-3.5 first:pt-0 last:pb-0">
-                    <span aria-hidden className="font-serif text-[28px] leading-none text-hairline-strong tabular">{h.rank}</span>
+                    <span aria-hidden className="font-display text-[20px] font-semibold leading-none text-slate/50 tabular">{h.rank}</span>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge tone={h.type === "Business Trigger" ? "neutral" : "accent"}>{h.type}</Badge>
@@ -305,7 +298,7 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
                       </div>
                       <h4 className="mt-1.5 text-[15px] font-semibold leading-snug text-ink">{h.headline}</h4>
                       <p className="mt-1 text-[13.5px] leading-relaxed text-slate">{h.detail}</p>
-                      <p className="mt-1.5 font-mono text-[11px] text-slate">
+                      <p className="mt-1.5 text-[11px] text-slate">
                         {h.sourceUrl ? (
                           <>
                             <a href={safeHref(h.sourceUrl)} target="_blank" rel="noopener noreferrer" className="text-accent-text underline decoration-hairline-strong underline-offset-2 hover:decoration-current">
@@ -329,7 +322,7 @@ function Dossier({ rec, dossier: d }: { rec: ProspectRecord; dossier: DossierT }
 
           <div className="flex flex-col gap-6">
             <div className="rounded-md border border-hairline bg-sheet p-6">
-              <SectionHead index="04" title="Landmines & tone" aside={<span className="font-mono text-[10.5px] text-slate">what not to say</span>} />
+              <SectionHead index="04" title="Landmines & tone" />
               {d.landmines.sensitivities.length > 0 && (
                 <ul className="mb-4 flex flex-col gap-2">
                   {d.landmines.sensitivities.map((s, i) => (
@@ -384,9 +377,9 @@ function FactsAndInferences({ d }: { d: DossierT }) {
             <li key={i} className="text-[13px] leading-snug text-ink">
               {f.fact}{" "}
               {f.sourceUrl === "pasted-notes" ? (
-                <span className="font-mono text-[10.5px] text-slate">[your notes]</span>
+                <span className="text-[11px] text-slate">[your notes]</span>
               ) : (
-                <a href={safeHref(f.sourceUrl)} target="_blank" rel="noopener noreferrer" className="font-mono text-[10.5px] text-accent-text underline decoration-hairline-strong underline-offset-2">
+                <a href={safeHref(f.sourceUrl)} target="_blank" rel="noopener noreferrer" className="text-[11px] text-accent-text underline decoration-hairline-strong underline-offset-2">
                   [{domainOf(f.sourceUrl)}
                   {f.sourceDate ? ` · ${displaySourceDate(f.sourceDate)}` : ""}]
                 </a>
@@ -402,8 +395,8 @@ function FactsAndInferences({ d }: { d: DossierT }) {
         <ul className="flex flex-col gap-2">
           {d.inferences.map((f, i) => (
             <li key={i} className="text-[13px] leading-snug text-slate">
-              <span className="mr-1 font-mono text-[10px] uppercase tracking-wide">Inference:</span>
-              <span className="text-ink">{f.inference}</span> <span className="italic">({f.basis})</span>
+              <span className="mr-1 label-caps">Inference</span>
+              <span className="text-ink">{f.inference}</span> <span>({f.basis})</span>
             </li>
           ))}
         </ul>
@@ -422,7 +415,7 @@ function SourceList({ d }: { d: DossierT }) {
       <ul className="mt-3 flex flex-col gap-1.5">
         {d.meta.sources.map((s) => (
           <li key={s.url} className="flex gap-2">
-            <span className="w-24 shrink-0 font-mono text-[10.5px] text-slate">{s.pageAge ? displaySourceDate(s.pageAge) : "undated"}</span>
+            <span className="w-24 shrink-0 text-[11px] text-slate">{s.pageAge ? displaySourceDate(s.pageAge) : "undated"}</span>
             <a href={safeHref(s.url)} target="_blank" rel="noopener noreferrer" className="min-w-0 truncate text-ink underline decoration-hairline-strong underline-offset-2 hover:decoration-current">
               {s.title || s.url}
             </a>

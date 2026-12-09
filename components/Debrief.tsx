@@ -102,9 +102,7 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
     <div className="rounded-md border border-hairline bg-sheet">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-hairline px-6 py-3">
         <div className="flex items-baseline gap-3">
-          <span className="font-mono text-[11px] text-slate">C</span>
-          <h2 className="font-serif text-[24px] italic leading-none text-ink">After the call</h2>
-          <span className="font-mono text-[11px] text-slate">10-second debrief</span>
+          <h2 className="font-display text-[20px] font-semibold leading-none text-ink">After the call</h2>
         </div>
         <Badge tone={demo ? "warn" : "accent"}>{demo ? "Offline templates" : "AI polish"}</Badge>
       </div>
@@ -136,7 +134,7 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
             <textarea
               id={`${uid}-notes`}
               rows={5}
-              className={cx(textareaClass, "font-mono text-[12.5px]")}
+              className={cx(textareaClass, " text-[12.5px]")}
               placeholder={"- loved the orchestra, played cello 01–04\n- happy to give £20/month\n- prefers email"}
               value={notes}
               maxLength={6000}
@@ -147,10 +145,10 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
             <Button variant="primary" onClick={() => void format()} disabled={busy} aria-keyshortcuts="Control+Enter Meta+Enter">
               {busy ? "Formatting…" : "Format Notes"}
               <span aria-hidden className="ml-1 flex items-center gap-0.5 opacity-80">
-                <Kbd className="!border-accent-ink/30 !text-accent-ink">
+                <Kbd className="!border-accent-ink/20 !bg-transparent !text-accent-ink/70">
                   <ModKey />
                 </Kbd>
-                <Kbd className="!border-accent-ink/30 !text-accent-ink">↵</Kbd>
+                <Kbd className="!border-accent-ink/20 !bg-transparent !text-accent-ink/70">↵</Kbd>
               </span>
             </Button>
           </div>
@@ -189,7 +187,7 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
               {followKind === "voicemail" && (
                 <>
                   <OutputBlock id={`${uid}-vm`} label="Voicemail script" value={body} onChange={setBody} />
-                  {result.followUp.kind === "voicemail" && <p className="font-mono text-[11.5px] text-slate">↻ {result.followUp.reminder}</p>}
+                  {result.followUp.kind === "voicemail" && <p className="text-[11.5px] text-slate">↻ {result.followUp.reminder}</p>}
                 </>
               )}
               {followKind === "reminder" && <OutputBlock id={`${uid}-rem`} label="Next-attempt reminder" value={body} onChange={setBody} />}
@@ -217,9 +215,9 @@ export function Debrief({ rec }: { rec: ProspectRecord }) {
               <li key={c.id} className="text-[12.5px]">
                 <details>
                   <summary className="cursor-pointer select-none">
-                    <span className="font-mono text-[11px] text-slate">{formatUkDateTime(c.at)}</span> <span className="ml-1 font-medium text-ink">{c.outcome}</span>
+                    <span className="text-[11px] text-slate">{formatUkDateTime(c.at)}</span> <span className="ml-1 font-medium text-ink">{c.outcome}</span>
                   </summary>
-                  <pre className="mt-2 whitespace-pre-wrap rounded-sm bg-sunk p-3 font-mono text-[11.5px] leading-relaxed text-ink">{c.crmNotes}</pre>
+                  <pre className="mt-2 whitespace-pre-wrap rounded-sm bg-sunk p-3 text-[11.5px] leading-relaxed text-ink">{c.crmNotes}</pre>
                 </details>
               </li>
             ))}
@@ -239,7 +237,7 @@ function OutputBlock({ id, label, value, onChange, mono }: { id: string; label: 
         </label>
         <CopyButton text={value} what={label.toLowerCase()} />
       </div>
-      <textarea id={id} rows={6} className={cx(textareaClass, "autogrow leading-[1.6]", mono ? "font-mono text-[12px]" : "text-[13.5px]")} value={value} onChange={(e) => onChange(e.target.value)} />
+      <textarea id={id} rows={6} className={cx(textareaClass, "autogrow leading-[1.6]", mono ? " text-[12px]" : "text-[13.5px]")} value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }

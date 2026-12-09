@@ -16,10 +16,10 @@ function Company({ c }: { c: CorporateFootprint }) {
   return (
     <div>
       <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-        <a href={safeHref(co.url)} target="_blank" rel="noopener noreferrer" className="font-serif text-[18px] leading-tight text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-current">
+        <a href={safeHref(co.url)} target="_blank" rel="noopener noreferrer" className="font-display text-[16px] font-semibold leading-tight text-ink underline decoration-hairline-strong underline-offset-4 hover:decoration-current">
           {co.name}
         </a>
-        {co.number && <span className="font-mono text-[11px] text-slate">No. {co.number}</span>}
+        {co.number && <span className="text-[11px] text-slate">No. {co.number}</span>}
         {co.status && <Badge tone={active ? "accent" : "danger"}>{co.status}</Badge>}
       </div>
       <p className="mt-1 text-[12.5px] text-slate">
@@ -30,7 +30,7 @@ function Company({ c }: { c: CorporateFootprint }) {
           {co.sic.map((s, i) => (
             <span key={s.code}>
               {i > 0 && <span className="text-slate"> · </span>}
-              <span className="font-mono text-[11px] text-slate">SIC {s.code}</span> {s.label}
+              <span className="text-[11px] text-slate">SIC {s.code}</span> {s.label}
             </span>
           ))}
         </p>
@@ -51,7 +51,7 @@ function Officer({ o }: { o: NonNullable<CorporateFootprint["officer"]> }) {
         {o.url && (
           <>
             {" "}
-            <a href={safeHref(o.url)} target="_blank" rel="noopener noreferrer" className="font-mono text-[10.5px] text-accent-text underline decoration-hairline-strong underline-offset-2">
+            <a href={safeHref(o.url)} target="_blank" rel="noopener noreferrer" className="text-[11px] text-accent-text underline decoration-hairline-strong underline-offset-2">
               [register]
             </a>
           </>
@@ -67,7 +67,7 @@ function Officer({ o }: { o: NonNullable<CorporateFootprint["officer"]> }) {
             </span>
           ))}
           {o.otherActive.length > 2 && (
-            <button type="button" onClick={() => setAll((v) => !v)} className="ml-1 font-mono text-[11px] underline underline-offset-4 hover:text-ink" aria-expanded={all}>
+            <button type="button" onClick={() => setAll((v) => !v)} className="ml-1 text-[11px] font-medium transition-colors hover:text-ink" aria-expanded={all}>
               {all ? "fewer" : `+${o.otherActive.length - 2} more`}
             </button>
           )}
@@ -132,9 +132,8 @@ export function CorporateCard({ rec, d }: { rec: ProspectRecord; d: Dossier }) {
       <SectionHead
         index="03"
         title="Corporate & OSINT footprint"
-        aside={<span className="font-mono text-[10.5px] text-slate">verified · linked</span>}
       />
-      {telethon && <p className="mb-3 text-[12px] italic text-slate">Caller-only background for tone and ask size. Don&apos;t mention directorships or filings on the call.</p>}
+      {telethon && <p className="mb-3 text-[12px] text-slate">Caller-only background for tone and ask size. Don&apos;t mention directorships or filings on the call.</p>}
 
       <div className="flex flex-col gap-4">
         {c?.company ? (
@@ -150,12 +149,12 @@ export function CorporateCard({ rec, d }: { rec: ProspectRecord; d: Dossier }) {
                       <span aria-hidden className={cx("mt-[6px] h-1.5 w-1.5 shrink-0", TONE_DOT[s.tone])} />
                       <span className="min-w-0">
                         <span className="font-semibold text-ink">{s.label}</span>
-                        {s.date && <span className="font-mono text-[10.5px] text-slate"> · {displaySourceDate(s.date)}</span>}
+                        {s.date && <span className="text-[11px] text-slate"> · {displaySourceDate(s.date)}</span>}
                         {s.tone === "watch" && <span className="sr-only"> (watch out)</span>}
                         <span className="block text-slate">
                           {s.detail}{" "}
                           {s.url && (
-                            <a href={safeHref(s.url)} target="_blank" rel="noopener noreferrer" className="font-mono text-[10.5px] text-accent-text underline decoration-hairline-strong underline-offset-2">
+                            <a href={safeHref(s.url)} target="_blank" rel="noopener noreferrer" className="text-[11px] text-accent-text underline decoration-hairline-strong underline-offset-2">
                               [{domainOf(s.url).replace("find-and-update.company-information.service.gov.uk", "Companies House")}]
                             </a>
                           )}
@@ -187,7 +186,7 @@ export function CorporateCard({ rec, d }: { rec: ProspectRecord; d: Dossier }) {
                   .filter((f) => f.category === cat)
                   .map((f, i) => (
                     <li key={`${cat}-${i}`} className="text-[13px] leading-snug">
-                      <span className="mr-1.5 font-mono text-[10px] uppercase tracking-wide text-slate">{cat}</span>
+                      <span className="mr-1.5 label-caps">{cat}</span>
                       <a href={safeHref(f.sourceUrl)} target="_blank" rel="noopener noreferrer" className="font-medium text-ink underline decoration-hairline-strong underline-offset-2 hover:decoration-current">
                         {f.title}
                       </a>
@@ -197,7 +196,7 @@ export function CorporateCard({ rec, d }: { rec: ProspectRecord; d: Dossier }) {
                         </Badge>
                       )}
                       {f.detail && <span className="block text-slate">{f.detail}</span>}
-                      <span className="block font-mono text-[10.5px] text-slate">
+                      <span className="block text-[11px] text-slate">
                         {domainOf(f.sourceUrl)}
                         {f.sourceDate ? ` · ${displaySourceDate(f.sourceDate)}` : ""}
                       </span>
@@ -210,7 +209,7 @@ export function CorporateCard({ rec, d }: { rec: ProspectRecord; d: Dossier }) {
       </div>
 
       {c && (
-        <p className="mt-4 border-t border-hairline pt-2 font-mono text-[10.5px] text-slate">
+        <p className="mt-4 border-t border-hairline pt-2 text-[11px] text-slate">
           {c.source === "companies-house-api" ? `Source: Companies House API · ${formatUkDateTime(c.retrievedAt)}` : "Source: Companies House pages found by web search"}
           {c.notes.length > 0 && <span className="block font-sans text-[11.5px]">{c.notes.join(" ")}</span>}
         </p>

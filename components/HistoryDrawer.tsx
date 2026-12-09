@@ -55,7 +55,7 @@ export function HistoryDrawer({ open, onClose }: { open: boolean; onClose: () =>
   const stamp = formatUkDate(new Date()).split("/").reverse().join("-");
 
   return (
-    <Drawer open={open} onClose={onClose} title="History" kicker="All dossiers & call logs" width={760}>
+    <Drawer open={open} onClose={onClose} title="History" width={760}>
       <div className="sticky top-0 z-10 flex flex-col gap-2 border-b border-hairline bg-paper px-6 py-4">
         <div className="flex gap-2">
           <label htmlFor="fw-hist-q" className="sr-only">
@@ -83,15 +83,15 @@ export function HistoryDrawer({ open, onClose }: { open: boolean; onClose: () =>
           </select>
           <label className="flex items-center gap-1 text-[12px] text-slate">
             From
-            <input type="date" className={cx(selectClass, "font-mono text-[11.5px]")} value={from} onChange={(e) => setFrom(e.target.value)} />
+            <input type="date" className={cx(selectClass, " text-[11.5px]")} value={from} onChange={(e) => setFrom(e.target.value)} />
           </label>
           <label className="flex items-center gap-1 text-[12px] text-slate">
             To
-            <input type="date" className={cx(selectClass, "font-mono text-[11.5px]")} value={to} onChange={(e) => setTo(e.target.value)} />
+            <input type="date" className={cx(selectClass, " text-[11.5px]")} value={to} onChange={(e) => setTo(e.target.value)} />
           </label>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="font-mono text-[11px] text-slate">
+          <span className="text-[11px] text-slate">
             {filtered.length} of {records.length}
           </span>
           <div className="flex gap-1.5">
@@ -120,14 +120,14 @@ export function HistoryDrawer({ open, onClose }: { open: boolean; onClose: () =>
                 }}
               >
                 <span className="flex items-center gap-2">
-                  <span className="truncate font-serif text-[17px] text-ink">{r.input.fullName}</span>
-                  <span className="font-mono text-[10px] uppercase text-slate">{r.mode === "telethon" ? "Telethon" : "SDR"}</span>
+                  <span className="truncate font-display text-[15px] font-semibold text-ink">{r.input.fullName}</span>
+                  <span className="label-caps">{r.mode === "telethon" ? "Telethon" : "SDR"}</span>
                 </span>
                 <span className="block truncate text-[12px] text-slate">
                   {[r.input.roleCompany, r.dossier ? `${r.dossier.identityConfidence} confidence` : null, r.calls.length ? `${r.calls.length} call${r.calls.length > 1 ? "s" : ""}` : null].filter(Boolean).join(" · ")}
                 </span>
               </button>
-              <span className="hidden font-mono text-[10.5px] text-slate sm:block">{formatUkDateTime(r.createdAt)}</span>
+              <span className="hidden text-[11px] text-slate sm:block">{formatUkDateTime(r.createdAt)}</span>
               <StatusTag status={r.status} />
               <Button
                 size="sm"

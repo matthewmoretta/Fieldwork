@@ -50,15 +50,10 @@ export function App() {
     });
   }, []);
 
-  // Apply the saved theme, or follow the system until one is chosen.
+  // Apply the saved theme; dark until one is chosen.
   useEffect(() => {
     if (!hydrated) return;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => document.documentElement.setAttribute("data-theme", theme ?? (mq.matches ? "dark" : "light"));
-    apply();
-    if (theme) return;
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
+    document.documentElement.setAttribute("data-theme", theme ?? "dark");
   }, [theme, hydrated]);
 
   // Resume an interrupted Power Hour once the app is unlocked.

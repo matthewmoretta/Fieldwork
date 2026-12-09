@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { errorResponse, guard, okResponse, readJson, resolveCompaniesHouseKey } from "@/lib/server/guard";
+import { errorResponse, gate, okResponse, readJson, resolveCompaniesHouseKey } from "@/lib/server/guard";
 import { resolveDbKeys, testService, type TestableService } from "@/lib/server/b2bFetch";
 import { resolveSearchKeys } from "@/lib/server/search";
 
@@ -11,8 +11,8 @@ const Body = z.object({ service: z.enum(["Apollo", "Prospeo", "Hunter", "Lusha",
 
 /** The individual "Test" buttons in Settings → Search and B2B databases. */
 export async function POST(req: Request) {
-  const blocked = guard(req, "test-service", 20);
-  if (blocked) return blocked;
+  const g = gate(req, "test-service", { limit: 20 });
+  if (!g.ok) return g.response;
   let body: unknown;
   try {
     body = await readJson(req, 2_000);

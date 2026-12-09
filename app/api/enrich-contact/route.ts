@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { errorResponse, guard, okResponse, readJson } from "@/lib/server/guard";
+import { errorResponse, gate, okResponse, readJson } from "@/lib/server/guard";
 import { hunterVerify, lookupAll, resolveDbKeys, splitName } from "@/lib/server/b2bFetch";
 import { verifyEmails } from "@/lib/server/mx";
 import { aiCrossCheck } from "@/lib/server/overseerAi";
@@ -39,8 +39,8 @@ const Body = z.object({
  * masked candidates. Every external call is bounded and settled independently.
  */
 export async function POST(req: Request) {
-  const blocked = guard(req, "enrich-contact", 20);
-  if (blocked) return blocked;
+  const g = gate(req, "enrich-contact", { limit: 20 });
+  if (!g.ok) return g.response;
   let body: unknown;
   try {
     body = await readJson(req, 400_000);

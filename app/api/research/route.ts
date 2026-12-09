@@ -1,6 +1,6 @@
 import { ResearchRequestSchema, hasAnchor } from "@/lib/schema";
-import { errorResponse, guard, okResponse, readJson, resolveCompaniesHouseKey } from "@/lib/server/guard";
-import { missingLlmMessage, resolveLlm, validateLlm } from "@/lib/server/llm";
+import { errorResponse, gate, okResponse, publicLimits, readJson, resolveCompaniesHouseKey, takePublicBudget } from "@/lib/server/guard";
+import { missingLlmMessage, resolveLlm, usesServerAiKey, validateLlm } from "@/lib/server/llm";
 import { resolveSearchKeys } from "@/lib/server/search";
 import { makeChGet } from "@/lib/server/companiesHouse";
 import { createDeadline, FieldworkError, makeClient } from "@/lib/server/anthropic";
@@ -12,8 +12,9 @@ export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  const blocked = guard(req, "research", 12);
-  if (blocked) return blocked;
+  const lim = publicLimits();
+  const g = gate(req, "research", { limit: 12 }, { limit: lim.lookupsPer10Min, windowMs: 600_000, perDay: lim.lookupsPerDay });
+  if (!g.ok) return g.response;
 
   let body: unknown;
   try {
@@ -31,10 +32,14 @@ export async function POST(req: Request) {
     return errorResponse("bad_request", "Add at least one anchor (role/company, university, LinkedIn, a clue or pasted notes) so Fieldwork never searches a bare name.");
   }
 
-  const llm = resolveLlm(req);
+  const visitor = g.access === "public";
+  const llm = resolveLlm(req, { publicVisitor: visitor });
   if (!llm) return errorResponse("no_api_key", missingLlmMessage(req));
   const bad = validateLlm(llm);
   if (bad) return errorResponse(bad.code, bad.message);
+  if (visitor && usesServerAiKey(req, llm) && !takePublicBudget()) {
+    return errorResponse("rate_limited", "The public version has used today's shared lookups. Add your own free Gemini key in Settings, or try again tomorrow.");
+  }
 
   const deadline = createDeadline();
   try {
@@ -45,7 +50,8 @@ export async function POST(req: Request) {
         ? { client: makeClient(llm.apiKey), model: llm.model, deadline, chGet }
         : { llm, model: llm.model, deadline, chGet, searchKeys: resolveSearchKeys(req) };
     const dossier = await researchProspect(deps, parsed.data.prospect, parsed.data.context);
-    return okResponse({ dossier });
+    // Public visitors never get phone numbers or emails harvested from the web: contact finding is owner-only.
+    return okResponse({ dossier: visitor ? { ...dossier, osintContacts: [] } : dossier });
   } catch (err) {
     if (err instanceof FieldworkError) return errorResponse(err.code, err.message);
     // Log the error type only: never the prospect, key or passcode.

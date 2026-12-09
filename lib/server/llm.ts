@@ -71,11 +71,15 @@ export function wantedProvider(req: Request): Provider | null {
  * Settings win and process.env fills any gap, so keys kept only in Vercel
  * environment variables work with blank Settings.
  */
-export function resolveLlm(req: Request): LlmConfig | null {
+/**
+ * `publicVisitor`: an anonymous visitor. They never get the owner's Claude key (paid), and when a request
+ * would use the owner's server key they can't point it at their own base URL, so the key can't be redirected.
+ */
+export function resolveLlm(req: Request, opts: { publicVisitor?: boolean } = {}): LlmConfig | null {
   const h = (k: string) => cleanSecret(req.headers.get(k));
   const candidates: Record<Provider, LlmConfig | null> = {
     anthropic: (() => {
-      const apiKey = keyFrom(req, "x-anthropic-key", "anthropic");
+      const apiKey = opts.publicVisitor ? h("x-anthropic-key") : keyFrom(req, "x-anthropic-key", "anthropic");
       return apiKey ? { provider: "anthropic", apiKey, model: h("x-anthropic-model") || envValue("ANTHROPIC_MODEL") || DEFAULT_MODELS.anthropic } : null;
     })(),
     gemini: (() => {
@@ -88,14 +92,22 @@ export function resolveLlm(req: Request): LlmConfig | null {
       // Default base follows where the key came from: OPENROUTER_API_KEY means OpenRouter, otherwise Groq.
       const fromEnv = headerKey ? null : openaiEnvSource();
       const defaultBase = fromEnv === "OPENROUTER_API_KEY" ? OPENROUTER_BASE : DEFAULT_OPENAI_BASE;
-      const base = safeBaseUrl(h("x-openai-base") || envValue("OPENAI_COMPAT_BASE_URL") || defaultBase);
+      const headerBase = opts.publicVisitor && !headerKey ? "" : h("x-openai-base");
+      const base = safeBaseUrl(headerBase || envValue("OPENAI_COMPAT_BASE_URL") || defaultBase);
       const defaultModel = base?.includes("openrouter.ai") ? OPENROUTER_FREE_MODEL : DEFAULT_MODELS.openai;
       return apiKey && base ? { provider: "openai", apiKey, model: h("x-openai-model") || envValue("OPENAI_COMPAT_MODEL") || defaultModel, baseUrl: base } : null;
     })(),
   };
   const wanted = wantedProvider(req);
-  if (wanted) return candidates[wanted];
+  // A public visitor whose chosen provider has no usable key falls back to the free ones.
+  if (wanted && (candidates[wanted] || !opts.publicVisitor)) return candidates[wanted];
   return candidates.anthropic ?? candidates.gemini ?? candidates.openai;
+}
+
+/** True when the chosen AI key came from the server's environment rather than the visitor's browser. */
+export function usesServerAiKey(req: Request, cfg: LlmConfig): boolean {
+  const header = { anthropic: "x-anthropic-key", gemini: "x-gemini-key", openai: "x-openai-key" }[cfg.provider];
+  return !cleanSecret(req.headers.get(header));
 }
 
 /** A specific "no key" message: which provider, and both ways to fix it. */

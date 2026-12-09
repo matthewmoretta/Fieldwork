@@ -61,6 +61,18 @@ export function keyFrom(req: Request, header: string, service: Service): string 
 
 export type EnvFlags = Record<Service, boolean>;
 
+/** What a visitor may use: public visitors never get the owner's Claude key or the contact databases. */
+export function flagsFor(access: "owner" | "public"): EnvFlags {
+  const f = envFlags();
+  if (access === "owner") return f;
+  return { ...f, anthropic: false, apollo: false, prospeo: false, hunter: false, lusha: false };
+}
+
+export function providerFor(access: "owner" | "public") {
+  const p = envProvider();
+  return access === "public" && p === "anthropic" ? null : p;
+}
+
 /** Booleans only: whether a key exists on the server. Never the key, a prefix or a length. */
 export function envFlags(): EnvFlags {
   return Object.fromEntries(SERVICES.map((s) => [s, Boolean(envKey(s))])) as EnvFlags;

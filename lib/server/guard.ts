@@ -95,6 +95,7 @@ export function resetRateLimits() {
 
 const STATUS: Record<ErrorCode, number> = {
   unauthorised: 401,
+  owner_only: 403,
   rate_limited: 429,
   bad_request: 400,
   no_api_key: 400,
@@ -156,6 +157,81 @@ export function guard(req: Request, route: string, limit: number, windowMs = 60_
     });
   }
   return null;
+}
+
+/* ------------------------------ public access ------------------------------ */
+
+/**
+ * Two kinds of visitor:
+ *  - owner:  sent the right APP_PASSCODE (or development with no passcode set). Everything, owner limits.
+ *  - public: anyone with the link, no passcode. Dossiers and debriefs on tight per-IP limits; contact
+ *            databases, email checks and key tests are owner-only; the owner's paid Claude key is never used.
+ * PUBLIC_ACCESS=off restores the old behaviour (passcode required for everything).
+ */
+export type Access = "owner" | "public";
+
+export function publicAccessOn(): boolean {
+  const v = envValue("PUBLIC_ACCESS").toLowerCase();
+  return !(v === "off" || v === "false" || v === "0" || v === "no");
+}
+
+function intEnv(name: string, fallback: number): number {
+  const n = Number.parseInt(envValue(name), 10);
+  return Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+/** Public limits, overridable in Vercel. Per IP: a short window and a daily cap. Plus a daily cap across all visitors. */
+export function publicLimits() {
+  return {
+    lookupsPer10Min: intEnv("PUBLIC_LOOKUPS_PER_10_MIN", 5),
+    lookupsPerDay: intEnv("PUBLIC_LOOKUPS_PER_DAY", 20),
+    totalPerDay: intEnv("PUBLIC_DAILY_LOOKUPS", 150),
+  };
+}
+
+export type PublicPolicy = { limit: number; windowMs: number; perDay?: number };
+export type GateResult = { ok: true; access: Access } | { ok: false; response: Response };
+
+const mins = (ms: number) => Math.max(1, Math.ceil(ms / 60_000));
+
+/**
+ * The check every route runs first. `pub` is what an anonymous visitor may do on this route;
+ * leave it out for owner-only routes.
+ */
+export function gate(req: Request, route: string, owner: { limit: number; windowMs?: number }, pub?: PublicPolicy): GateResult {
+  if (!publicAccessOn()) {
+    const blocked = guard(req, route, owner.limit, owner.windowMs);
+    return blocked ? { ok: false, response: blocked } : { ok: true, access: "owner" };
+  }
+  const ip = clientIp(req);
+  const supplied = req.headers.get("x-app-passcode") ?? "";
+  const isOwner = checkPasscode(req);
+  // A wrong passcode is still a failed sign-in (and still slowed down), not a silent fall-back to public.
+  if (supplied && !isOwner) {
+    const rl = rateLimit(`auth:${ip}`, 10, 60_000);
+    if (!rl.allowed) return { ok: false, response: errorResponse("rate_limited", "Too many wrong passcode attempts. Wait a minute and try again.", { "Retry-After": String(Math.ceil(rl.retryAfterMs / 1000)) }) };
+    return { ok: false, response: errorResponse("unauthorised", "Wrong passcode.") };
+  }
+  if (isOwner) {
+    const rl = rateLimit(`${route}:${ip}`, owner.limit, owner.windowMs ?? 60_000);
+    if (!rl.allowed) return { ok: false, response: errorResponse("rate_limited", "You're going a bit fast. Wait a few seconds and try again.", { "Retry-After": String(Math.ceil(rl.retryAfterMs / 1000)) }) };
+    return { ok: true, access: "owner" };
+  }
+  if (!pub) return { ok: false, response: errorResponse("owner_only", "This is only available to the site owner.") };
+  const short = rateLimit(`pub:${route}:${ip}`, pub.limit, pub.windowMs);
+  if (!short.allowed) {
+    return { ok: false, response: errorResponse("rate_limited", `The public version allows ${pub.limit} of these every ${mins(pub.windowMs)} minutes. Try again in ${mins(short.retryAfterMs)} min.`, { "Retry-After": String(Math.ceil(short.retryAfterMs / 1000)) }) };
+  }
+  if (pub.perDay) {
+    const day = rateLimit(`pubday:${route}:${ip}`, pub.perDay, 86_400_000);
+    if (!day.allowed) return { ok: false, response: errorResponse("rate_limited", `That's the public limit of ${pub.perDay} for today. Try again tomorrow.`, { "Retry-After": String(Math.ceil(day.retryAfterMs / 1000)) }) };
+  }
+  return { ok: true, access: "public" };
+}
+
+/** Shared daily budget for public lookups that run on the owner's server keys. */
+export function takePublicBudget(): boolean {
+  return rateLimit("pub:global", publicLimits().totalPerDay, 86_400_000).allowed;
 }
 
 /** Reads the Anthropic key and model (legacy helper; v3 routes use resolveLlm). */

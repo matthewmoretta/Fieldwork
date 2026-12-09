@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { checkStatus, fetchConfig } from "@/lib/client/api";
+import { checkStatus, enterAsVisitor, fetchConfig } from "@/lib/client/api";
 import { captureFromHash } from "@/lib/collector";
 import { getState, hydrate, nextProspectId, setActive, setState, unlock, useStore } from "@/lib/client/store";
 import { startRun } from "@/lib/client/runner";
-import { LockScreen } from "./LockScreen";
+import { LockScreen, OwnerSignIn } from "./LockScreen";
 import { Header } from "./Header";
 import { LeftPanel } from "./LeftPanel";
 import { DossierPanel } from "./DossierPanel";
@@ -14,7 +14,7 @@ import { HistoryDrawer } from "./HistoryDrawer";
 import { AboutDrawer } from "./AboutDrawer";
 import { ShortcutsOverlay } from "./ShortcutsOverlay";
 
-export type Overlay = null | "settings" | "history" | "about" | "shortcuts";
+export type Overlay = null | "settings" | "history" | "about" | "shortcuts" | "signin";
 
 function isTyping(target: EventTarget | null) {
   const el = target as HTMLElement | null;
@@ -37,17 +37,20 @@ export function App() {
     // A "Send to Fieldwork" hand-off: lift it out of the URL before anything else.
     captureFromHash();
     hydrate();
-    fetchConfig().then((c) => setState({ passcodeNotice: c.passcodeMissingInProduction ? "missing-prod" : c.passcodeOffInDevelopment ? "off-dev" : null }));
     const saved = getState().passcode;
-    if (!saved) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off after hydration
+    void (async () => {
+      const c = await fetchConfig();
+      setState({
+        publicAccess: c.publicAccess,
+        // A public site still works without APP_PASSCODE (no owner sign-in), so only warn when it's locked.
+        passcodeNotice: c.passcodeMissingInProduction && !c.publicAccess ? "missing-prod" : c.passcodeOffInDevelopment ? "off-dev" : null,
+      });
+      // This tab's owner passcode first; otherwise, on a public site, straight in as a visitor.
+      const r = saved ? await checkStatus(saved) : null;
+      if (r?.ok) unlock(saved, r.value);
+      else if (c.publicAccess) await enterAsVisitor();
       setChecking(false);
-      return;
-    }
-    checkStatus(saved).then((r) => {
-      if (r.ok) unlock(saved, r.value);
-      setChecking(false);
-    });
+    })();
   }, []);
 
   // Apply the saved theme; dark until one is chosen.
@@ -129,6 +132,7 @@ export function App() {
           <HistoryDrawer open={overlay === "history"} onClose={() => setOverlay(null)} />
           <AboutDrawer open={overlay === "about"} onClose={() => setOverlay(null)} />
           <ShortcutsOverlay open={overlay === "shortcuts"} onClose={() => setOverlay(null)} />
+          <OwnerSignIn open={overlay === "signin"} onClose={() => setOverlay(null)} />
         </div>
       )}
     </>

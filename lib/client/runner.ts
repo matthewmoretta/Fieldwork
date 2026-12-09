@@ -11,7 +11,7 @@ import { research } from "./api";
  * saved to localStorage, so a refresh can pick up where it left off.
  */
 
-const NO_RETRY = new Set(["unauthorised", "no_api_key", "invalid_key", "no_credit", "model_not_found", "permission_denied", "bad_request"]);
+const NO_RETRY = new Set(["unauthorised", "owner_only", "no_api_key", "invalid_key", "no_credit", "model_not_found", "permission_denied", "bad_request"]);
 
 let loopActive = false;
 const inFlight = new Set<string>();

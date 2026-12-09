@@ -1,5 +1,5 @@
 import { DebriefRequestSchema } from "@/lib/schema";
-import { errorResponse, guard, okResponse, readJson } from "@/lib/server/guard";
+import { errorResponse, gate, okResponse, readJson } from "@/lib/server/guard";
 import { missingLlmMessage, resolveLlm, validateLlm } from "@/lib/server/llm";
 import { createDeadline, FieldworkError } from "@/lib/server/anthropic";
 import { aiDebrief } from "@/lib/server/debrief";
@@ -9,8 +9,8 @@ export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
-  const blocked = guard(req, "debrief", 30);
-  if (blocked) return blocked;
+  const g = gate(req, "debrief", { limit: 30 }, { limit: 20, windowMs: 3_600_000 });
+  if (!g.ok) return g.response;
 
   let body: unknown;
   try {
@@ -21,7 +21,7 @@ export async function POST(req: Request) {
   const parsed = DebriefRequestSchema.safeParse(body);
   if (!parsed.success) return errorResponse("bad_request", parsed.error.issues[0]?.message ?? "Invalid debrief.");
 
-  const llm = resolveLlm(req);
+  const llm = resolveLlm(req, { publicVisitor: g.access === "public" });
   if (!llm) return errorResponse("no_api_key", missingLlmMessage(req));
   const bad = validateLlm(llm);
   if (bad) return errorResponse(bad.code, bad.message);

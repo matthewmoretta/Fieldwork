@@ -1,7 +1,8 @@
 "use client";
 
 import { MODES, type Mode } from "@/lib/schema";
-import { getState, isDemo, lock, setMode, updateSettings, useStore } from "@/lib/client/store";
+import { getState, isDemo, isPublicVisitor, lock, setMode, updateSettings, useStore } from "@/lib/client/store";
+import { signOut } from "@/lib/client/api";
 import type { Overlay } from "./App";
 import { Badge, Button, Kbd, cx } from "./ui";
 
@@ -15,6 +16,8 @@ export function Header({ onOpen }: { onOpen: (o: Overlay) => void }) {
   const demo = useStore((s) => isDemo(s));
   const theme = useStore((s) => s.settings.theme);
   const running = useStore((s) => s.queue.state === "running");
+  const publicSite = useStore((s) => s.publicAccess);
+  const visitor = useStore((s) => isPublicVisitor(s));
 
   const toggleTheme = () => {
     const current = theme ?? (document.documentElement.getAttribute("data-theme") as "light" | "dark" | null) ?? "dark";
@@ -70,17 +73,34 @@ export function Header({ onOpen }: { onOpen: (o: Overlay) => void }) {
           <Button variant="ghost" size="sm" onClick={() => onOpen("shortcuts")} aria-label="Keyboard shortcuts" title="Keyboard shortcuts">
             <Kbd>?</Kbd>
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              if (getState().queue.state === "running" && !window.confirm("A Power Hour is running. Lock anyway? It will resume when you unlock.")) return;
-              lock();
-            }}
-            title="Lock Fieldwork"
-          >
-            Lock
-          </Button>
+          {visitor ? (
+            <Button variant="ghost" size="sm" onClick={() => onOpen("signin")}>
+              Owner sign-in
+            </Button>
+          ) : publicSite ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (getState().queue.state === "running" && !window.confirm("A Power Hour is running. Sign out anyway? It will pause.")) return;
+                void signOut();
+              }}
+            >
+              Sign out
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                if (getState().queue.state === "running" && !window.confirm("A Power Hour is running. Lock anyway? It will resume when you unlock.")) return;
+                lock();
+              }}
+              title="Lock Fieldwork"
+            >
+              Lock
+            </Button>
+          )}
         </nav>
       </div>
     </header>

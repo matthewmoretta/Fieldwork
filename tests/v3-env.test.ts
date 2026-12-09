@@ -11,7 +11,7 @@ import { POST as research } from "@/app/api/research/route";
 import { aiConfigured, aiPreflight, dbConfigured, effectiveProvider, type AppState } from "@/lib/client/store";
 import { DEFAULT_SETTINGS } from "@/lib/client/types";
 
-const KEYS = ["ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY", "OPENAI_COMPAT_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "OPENAI_COMPAT_BASE_URL", "OPENAI_COMPAT_MODEL", "GEMINI_MODEL", "AI_PROVIDER", "TAVILY_API_KEY", "EXA_API_KEY", "BRAVE_SEARCH_API_KEY", "BRAVE_API_KEY", "APOLLO_API_KEY", "PROSPEO_API_KEY", "HUNTER_API_KEY", "LUSHA_API_KEY", "COMPANIES_HOUSE_API_KEY"];
+const KEYS = ["ANTHROPIC_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY", "OPENAI_COMPAT_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY", "OPENAI_COMPAT_BASE_URL", "OPENAI_COMPAT_MODEL", "GEMINI_MODEL", "AI_PROVIDER", "TAVILY_API_KEY", "EXA_API_KEY", "BRAVE_SEARCH_API_KEY", "BRAVE_API_KEY", "APOLLO_API_KEY", "PROSPEO_API_KEY", "HUNTER_API_KEY", "LUSHA_API_KEY", "COMPANIES_HOUSE_API_KEY", "VERCEL_ENV"];
 let saved: Record<string, string | undefined> = {};
 beforeEach(() => {
   saved = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
@@ -131,6 +131,12 @@ describe("capability endpoints", () => {
     expect(body.env).toMatchObject({ gemini: true, brave: true, tavily: false, anthropic: false });
     expect(body.provider).toBe("gemini");
   });
+  it("/api/env-status reports VERCEL_ENV (not a secret) and ignores junk values", async () => {
+    process.env.VERCEL_ENV = "preview";
+    expect(((await (await envStatus(req())).json()) as { deployment: string }).deployment).toBe("preview");
+    process.env.VERCEL_ENV = "something-else";
+    expect(((await (await envStatus(req())).json()) as { deployment: unknown }).deployment).toBeNull();
+  });
   it("/api/status carries the same flags for the unlock step", async () => {
     process.env.HUNTER_API_KEY = "hunter-top-secret";
     const text = await (await status(req())).text();
@@ -174,6 +180,13 @@ describe("client pre-flight uses the server's env flags", () => {
     const s = appState({ aiProvider: null }, { openai: true }, "openai");
     expect(effectiveProvider(s)).toBe("openai");
     expect(aiConfigured(s)).toBe(true);
+  });
+  it("names the Vercel environment that answered, so the fix is unambiguous", () => {
+    const s = appState({ aiProvider: null });
+    s.serverStatus!.deployment = "preview";
+    expect(aiPreflight(s)).toMatch(/No AI key found for any AI provider.*for the Preview environment and redeploy/);
+    s.serverStatus!.deployment = null;
+    expect(aiPreflight(s)).toMatch(/set it in Vercel and redeploy/);
   });
   it("counts env-only databases as configured (so Check databases appears)", () => {
     expect(dbConfigured(appState({}, { apollo: true, lusha: true }))).toEqual(["Apollo", "Lusha"]);

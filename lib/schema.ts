@@ -420,7 +420,10 @@ export const DebriefResponseSchema = z.union([
 export const ENV_SERVICES = ["anthropic", "gemini", "openai", "tavily", "exa", "brave", "apollo", "prospeo", "hunter", "lusha", "companiesHouse"] as const;
 export const EnvFlagsSchema = z.object(Object.fromEntries(ENV_SERVICES.map((s) => [s, z.boolean().default(false)])) as Record<(typeof ENV_SERVICES)[number], z.ZodDefault<z.ZodBoolean>>);
 export type EnvFlags = z.infer<typeof EnvFlagsSchema>;
-export const EnvStatusResponseSchema = z.union([z.object({ ok: z.literal(true), env: EnvFlagsSchema, provider: z.enum(["anthropic", "gemini", "openai"]).nullable() }), ApiErrorSchema]);
+export const DeploymentSchema = z.enum(["production", "preview", "development"]).nullable().optional().catch(null);
+export type Deployment = z.infer<typeof DeploymentSchema>;
+
+export const EnvStatusResponseSchema = z.union([z.object({ ok: z.literal(true), env: EnvFlagsSchema, provider: z.enum(["anthropic", "gemini", "openai"]).nullable(), deployment: DeploymentSchema }), ApiErrorSchema]);
 
 export const StatusResponseSchema = z.object({
   ok: z.literal(true),
@@ -432,6 +435,7 @@ export const StatusResponseSchema = z.object({
   serverSearch: z.array(z.string()).optional().default([]),
   serverDatabases: z.array(z.string()).optional().default([]),
   env: EnvFlagsSchema.optional(),
+  deployment: DeploymentSchema,
   serverModel: z.string(),
 });
 

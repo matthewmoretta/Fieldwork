@@ -95,7 +95,7 @@ async function call<T>(path: string, body: unknown, schema: { safeParse: (v: unk
 }
 
 export async function checkStatus(passcode: string) {
-  return call<{ hasServerKey: boolean; serverModel: string; hasServerCompaniesHouseKey: boolean; hasServerGemini: boolean; hasServerOpenAI: boolean; serverProvider: string | null; serverSearch: string[]; serverDatabases: string[]; env?: EnvFlags }>("/api/status", {}, StatusResponseSchema, { passcode });
+  return call<{ hasServerKey: boolean; serverModel: string; hasServerCompaniesHouseKey: boolean; hasServerGemini: boolean; hasServerOpenAI: boolean; serverProvider: string | null; serverSearch: string[]; serverDatabases: string[]; env?: EnvFlags; deployment?: "production" | "preview" | "development" | null }>("/api/status", {}, StatusResponseSchema, { passcode });
 }
 
 export async function fetchConfig(): Promise<{ passcodeMissingInProduction: boolean; passcodeOffInDevelopment: boolean }> {
@@ -263,7 +263,7 @@ function guessCompanyClient(roleCompany: string | undefined): string | null {
 
 /** Refreshes the server's env-key flags (booleans only). Called whenever Settings opens. */
 export async function refreshEnvStatus(): Promise<boolean> {
-  const r = await call<{ env: EnvFlags; provider: "anthropic" | "gemini" | "openai" | null }>("/api/env-status", {}, EnvStatusResponseSchema);
-  if (r.ok) setEnvFlags(r.value.env, r.value.provider);
+  const r = await call<{ env: EnvFlags; provider: "anthropic" | "gemini" | "openai" | null; deployment?: "production" | "preview" | "development" | null }>("/api/env-status", {}, EnvStatusResponseSchema);
+  if (r.ok) setEnvFlags(r.value.env, r.value.provider, r.value.deployment);
   return r.ok;
 }

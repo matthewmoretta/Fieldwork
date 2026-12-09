@@ -1,5 +1,5 @@
 import { DEFAULT_MODEL, guard, okResponse } from "@/lib/server/guard";
-import { envFlags, envProvider, envValue } from "@/lib/server/env";
+import { deploymentEnv, envFlags, envProvider, envValue } from "@/lib/server/env";
 
 // See app/api/research/route.ts for notes on this limit.
 export const maxDuration = 60;
@@ -20,5 +20,6 @@ export async function POST(req: Request) {
     serverSearch: ([["Tavily", env.tavily], ["Exa", env.exa], ["Brave", env.brave]] as const).filter(([, on]) => on).map(([n]) => n),
     serverDatabases: ([["Apollo", env.apollo], ["Prospeo", env.prospeo], ["Hunter", env.hunter], ["Lusha", env.lusha]] as const).filter(([, on]) => on).map(([n]) => n),
     env,
+    deployment: deploymentEnv(),
   });
 }

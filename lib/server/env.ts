@@ -66,6 +66,13 @@ export function envFlags(): EnvFlags {
   return Object.fromEntries(SERVICES.map((s) => [s, Boolean(envKey(s))])) as EnvFlags;
 }
 
+export type Deployment = "production" | "preview" | "development" | null;
+/** Which Vercel environment this server is (VERCEL_ENV). Not a secret; it tells the UI which scope a key must be set for. */
+export function deploymentEnv(): Deployment {
+  const v = envValue("VERCEL_ENV").toLowerCase();
+  return v === "production" || v === "preview" || v === "development" ? v : null;
+}
+
 const PROVIDERS = ["anthropic", "gemini", "openai"] as const;
 /** AI_PROVIDER, if it names a real provider (case-insensitive); otherwise null. */
 export function envProvider(): (typeof PROVIDERS)[number] | null {

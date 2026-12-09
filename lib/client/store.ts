@@ -24,6 +24,8 @@ export type ServerStatus = {
   serverDatabases?: string[];
   /** Booleans: which services have a key in the server's environment. */
   env?: EnvFlags;
+  /** Which Vercel environment answered (production / preview / development), if any. */
+  deployment?: "production" | "preview" | "development" | null;
 };
 
 /** Does the server have a key for this service? (Reads the boolean flags; never a key.) */
@@ -152,11 +154,13 @@ export function aiPreflight(s: AppState = state): string | null {
   if (isDemo(s) || aiConfigured(s)) return null;
   const p = effectiveProvider(s);
   const name = p === "gemini" ? "Gemini" : p === "openai" ? "Groq / OpenRouter" : p === "anthropic" ? "Claude" : "any AI provider";
-  return `No AI key found for ${name}, in Settings or on the server. Add one in Settings, or set it in Vercel and redeploy. Or turn Demo Mode on.`;
+  const dep = s.serverStatus?.deployment;
+  const where = dep === "preview" || dep === "production" ? `in Vercel for the ${dep === "preview" ? "Preview" : "Production"} environment` : "in Vercel";
+  return `No AI key found for ${name}, in Settings or on the server. Add one in Settings, or set it ${where} and redeploy. Or turn Demo Mode on.`;
 }
 
-export function setEnvFlags(env: EnvFlags, provider: AiProvider | null) {
-  setState((s) => (s.serverStatus ? { serverStatus: { ...s.serverStatus, env, serverProvider: provider } } : {}));
+export function setEnvFlags(env: EnvFlags, provider: AiProvider | null, deployment?: ServerStatus["deployment"]) {
+  setState((s) => (s.serverStatus ? { serverStatus: { ...s.serverStatus, env, serverProvider: provider, ...(deployment !== undefined ? { deployment } : {}) } } : {}));
 }
 
 export function isDemo(s: AppState = state) {

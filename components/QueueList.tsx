@@ -18,7 +18,7 @@ export const STATUS_TONE: Record<Status, string> = {
 
 export function StatusTag({ status }: { status: Status }) {
   return (
-    <span className={cx("inline-flex h-[18px] shrink-0 items-center rounded-xs border px-1.5 font-mono text-[10px] uppercase tracking-wide", STATUS_TONE[status])}>
+    <span className={cx("inline-flex h-5 shrink-0 items-center rounded-xs border px-2 text-[11px] font-medium", STATUS_TONE[status])}>
       {status === "Researching" && <span className="mr-1 h-1 w-1 rounded-full bg-accent fw-pulse" aria-hidden />}
       {status}
     </span>
@@ -36,7 +36,7 @@ function QueueRow({ r, n, activeId }: { r: ProspectRecord; n?: number; activeId:
           r.id === activeId ? "border-accent bg-sheet" : "border-transparent hover:bg-sheet",
         )}
       >
-        {n !== undefined && <span className="w-4 shrink-0 font-mono text-[10.5px] text-slate tabular">{String(n).padStart(2, "0")}</span>}
+        {n !== undefined && <span className="w-4 shrink-0 text-[11px] text-slate tabular">{String(n).padStart(2, "0")}</span>}
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-medium text-ink">{r.input.fullName}</span>
           <span className="block truncate text-[11.5px] text-slate">
@@ -46,7 +46,7 @@ function QueueRow({ r, n, activeId }: { r: ProspectRecord; n?: number; activeId:
         </span>
         <span className="flex flex-col items-end gap-1">
           <StatusTag status={r.status} />
-          {r.dossier && <span className="font-mono text-[10px] text-slate">{r.dossier.identityConfidence.toLowerCase()} conf.</span>}
+          {r.dossier && <span className="text-[11px] text-slate">{r.dossier.identityConfidence.toLowerCase()} conf.</span>}
         </span>
       </button>
     </li>
@@ -80,7 +80,7 @@ export function QueueList() {
         <>
           <div className="label-caps flex items-center justify-between px-4 pb-1.5 pt-4 min-[900px]:px-5">
             <span>Power Hour queue</span>
-            <span className="font-mono normal-case tracking-normal">→ next</span>
+            <span className="normal-case tracking-normal">→ next</span>
           </div>
           <ol>
             {list.inQueue.map((r, i) => (
@@ -93,7 +93,7 @@ export function QueueList() {
         <>
           <div className="label-caps flex items-center justify-between px-4 pb-1.5 pt-4 min-[900px]:px-5">
             <span>Recent</span>
-            <span className="font-mono normal-case tracking-normal">{formatUkDate(list.rest[0]!.createdAt)}</span>
+            <span className="normal-case tracking-normal">{formatUkDate(list.rest[0]!.createdAt)}</span>
           </div>
           <ul>
             {list.rest.map((r) => (

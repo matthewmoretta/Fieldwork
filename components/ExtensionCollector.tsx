@@ -23,7 +23,7 @@ export function ExtensionCollector() {
 
   return (
     <div>
-      <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} className="font-mono text-[11px] text-accent-text underline decoration-hairline-strong underline-offset-4 hover:decoration-current">
+      <button type="button" onClick={() => setOpen((x) => !x)} aria-expanded={open} className="text-[11px] font-medium text-accent-text transition-colors hover:text-ink">
         {open ? "Hide extension collector" : "Get Extension Collector"}
       </button>
       {open && (

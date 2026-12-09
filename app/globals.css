@@ -2,57 +2,68 @@
 
 /*
  * Fieldwork design tokens.
- * Editorial dossier: warm paper, white sheets, charcoal ink, hairlines,
- * one Oxford Racing Green accent used only for primary actions and active states.
+ * Obsidian workspace: layered near-black surfaces, hairline borders, crisp
+ * neutral type. One monochrome primary (white on dark) for the main action,
+ * and a quiet periwinkle for "verified / active" states. Dark is the default.
  */
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
-:root {
-  --paper: #f8f7f4;
-  --sheet: #ffffff;
-  --ink: #141413;
-  --slate: #5c5c58;
-  --hairline: #e2e0d8;
-  --hairline-strong: #cfccc1;
-  --accent: #1b4332;
-  --accent-ink: #ffffff;
-  --accent-soft: #e6efe9;
-  --accent-text: #1b4332;
-  --warn: #8a4b00;
-  --warn-soft: #fbf1e2;
-  --warn-line: #e8cfa6;
-  --danger: #a1221b;
-  --danger-soft: #fbeceb;
-  --danger-line: #eec3c0;
-  --sunk: #f1efea;
-  color-scheme: light;
+:root,
+[data-theme="dark"] {
+  --paper: #09090b;
+  --sheet: #111113;
+  --raised: #16161a;
+  --ink: #f4f4f6;
+  --slate: #a1a1aa;
+  --hairline: rgba(255, 255, 255, 0.08);
+  --hairline-strong: rgba(255, 255, 255, 0.14);
+  --accent: #f4f4f6;
+  --accent-ink: #09090b;
+  --accent-soft: rgba(165, 180, 252, 0.1);
+  --accent-text: #c7d2fe;
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.08);
+  --warn-line: rgba(251, 191, 36, 0.22);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.08);
+  --danger-line: rgba(248, 113, 113, 0.24);
+  --sunk: #1a1a1f;
+  --ring: rgba(244, 244, 246, 0.07);
+  --scrim: rgba(0, 0, 0, 0.62);
+  --shadow: 0 24px 64px -24px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
 }
 
-[data-theme="dark"] {
-  --paper: #121211;
-  --sheet: #1a1a18;
-  --ink: #edebe6;
-  --slate: #9a988f;
-  --hairline: #2c2b28;
-  --hairline-strong: #3d3c38;
-  --accent: #52b788;
-  --accent-ink: #0d1f16;
-  --accent-soft: #1c2b23;
-  --accent-text: #6fca9f;
-  --warn: #e7b46a;
-  --warn-soft: #2a2117;
-  --warn-line: #4d3c22;
-  --danger: #f08a82;
-  --danger-soft: #2c1716;
-  --danger-line: #55302d;
-  --sunk: #161615;
-  color-scheme: dark;
+[data-theme="light"] {
+  --paper: #fafafa;
+  --sheet: #ffffff;
+  --raised: #f4f4f5;
+  --ink: #09090b;
+  --slate: #5f5f68;
+  --hairline: rgba(9, 9, 11, 0.08);
+  --hairline-strong: rgba(9, 9, 11, 0.15);
+  --accent: #09090b;
+  --accent-ink: #fafafa;
+  --accent-soft: rgba(79, 70, 229, 0.07);
+  --accent-text: #4338ca;
+  --warn: #92400e;
+  --warn-soft: rgba(217, 119, 6, 0.08);
+  --warn-line: rgba(217, 119, 6, 0.25);
+  --danger: #b91c1c;
+  --danger-soft: rgba(220, 38, 38, 0.06);
+  --danger-line: rgba(220, 38, 38, 0.22);
+  --sunk: #f4f4f5;
+  --ring: rgba(9, 9, 11, 0.06);
+  --scrim: rgba(9, 9, 11, 0.32);
+  --shadow: 0 24px 64px -24px rgba(9, 9, 11, 0.25);
+  color-scheme: light;
 }
 
 @theme inline {
   --color-paper: var(--paper);
   --color-sheet: var(--sheet);
+  --color-raised: var(--raised);
   --color-ink: var(--ink);
   --color-slate: var(--slate);
   --color-hairline: var(--hairline);
@@ -68,14 +79,15 @@
   --color-danger-soft: var(--danger-soft);
   --color-danger-line: var(--danger-line);
   --color-sunk: var(--sunk);
+  --color-scrim: var(--scrim);
 
-  --font-serif: var(--font-newsreader), "Iowan Old Style", Georgia, serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Menlo, monospace;
 
-  --radius-xs: 3px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --radius-xs: 999px;
+  --radius-sm: 9px;
+  --radius-md: 14px;
 }
 
 html,
@@ -91,11 +103,15 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* One focus style everywhere: a crisp accent ring. */
+/* One focus style everywhere: a soft, visible ring. */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid color-mix(in srgb, var(--ink) 55%, transparent);
   outline-offset: 2px;
-  border-radius: 3px;
+}
+
+/* Display type: Plus Jakarta Sans, tight tracking. */
+.font-display {
+  letter-spacing: -0.025em;
 }
 
 ::selection {
@@ -103,18 +119,18 @@ body {
   color: var(--ink);
 }
 
-/* Hairline scrollbars to match the paper look. */
+/* Hairline scrollbars. */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--hairline-strong) transparent;
 }
 
-/* Small-caps section labels, FT-style. */
+/* Restrained uppercase labels. */
 .label-caps {
   font-family: var(--font-sans);
   font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.09em;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--slate);
 }

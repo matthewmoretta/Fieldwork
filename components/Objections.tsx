@@ -32,14 +32,12 @@ export function Objections({ d }: { d: Dossier }) {
   const current = open !== null ? objections[open] : null;
 
   return (
-    <div ref={ref} className="rounded-md border border-ink/80 bg-sheet dark:border-hairline-strong">
+    <div ref={ref} className="rounded-md border border-hairline-strong bg-sheet">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-hairline px-6 py-3">
         <div className="flex items-baseline gap-3">
-          <span className="font-mono text-[11px] text-slate">B</span>
-          <h2 className="font-serif text-[24px] italic leading-none text-ink">During the call</h2>
-          <span className="font-mono text-[11px] text-slate">live objection drawer</span>
+          <h2 className="font-display text-[20px] font-semibold leading-none text-ink">During the call</h2>
         </div>
-        <span className="flex items-center gap-1 font-mono text-[10.5px] text-slate">
+        <span className="flex items-center gap-1 text-[11px] text-slate">
           press <Kbd>1</Kbd>–<Kbd>4</Kbd>
         </span>
       </div>
@@ -53,17 +51,17 @@ export function Objections({ d }: { d: Dossier }) {
               onClick={() => setOpen(open === i ? null : i)}
               className={cx(
                 "flex h-9 items-center gap-2 rounded-sm border px-3 text-[13px] font-medium transition-colors",
-                open === i ? "border-accent bg-accent text-accent-ink" : "border-hairline-strong bg-sheet text-ink hover:border-ink/40",
+                open === i ? "border-accent bg-accent text-accent-ink" : "border-hairline-strong bg-sheet text-ink hover:border-[color:var(--slate)]/50",
               )}
             >
-              <span className={cx("font-mono text-[11px]", open === i ? "opacity-80" : "text-slate")}>{i + 1}</span>“{o.label}”
+              <span className={cx(" text-[11px]", open === i ? "opacity-80" : "text-slate")}>{i + 1}</span>“{o.label}”
             </button>
           ))}
         </div>
         <div id="fw-pivot" aria-live="polite" className="mt-3">
           {current ? (
             <div className="fw-in flex items-start gap-4 rounded-sm border-l-2 border-accent bg-accent-soft/60 px-4 py-3.5">
-              <p className="flex-1 font-serif text-[18px] leading-[1.5] text-ink">{current.pivot}</p>
+              <p className="flex-1 text-[16px] leading-[1.6] text-ink">{current.pivot}</p>
               <CopyButton text={current.pivot} what="pivot" />
             </div>
           ) : (

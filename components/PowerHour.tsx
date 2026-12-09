@@ -102,7 +102,7 @@ export function PowerHour() {
   return (
     <div className="flex flex-col gap-3.5 px-4 py-5 min-[900px]:px-5" onKeyDown={onKeyDown}>
       <div>
-        <h2 className="font-serif text-[20px] leading-none text-ink">Power Hour</h2>
+        <h2 className="font-display text-[17px] font-semibold leading-none text-ink">Power Hour</h2>
         <p className="mt-1.5 text-[12.5px] leading-relaxed text-slate">
           Paste up to {MAX_BATCH} prospects (Name, {mode === "telethon" ? "Grad Year" : "Company"}, Role, Phone, Email). Headers optional; commas or tabs both work, and Salesforce, HubSpot or Raiser&apos;s Edge exports paste straight in.
         </p>
@@ -112,7 +112,7 @@ export function PowerHour() {
         <section aria-label="Batch progress" className="rounded-sm border border-hairline bg-sheet p-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="label-caps">Queue</span>
-            <span className="font-mono text-[11px] tabular text-slate">
+            <span className="text-[11px] tabular text-slate">
               {done}/{total}
             </span>
           </div>
@@ -165,13 +165,13 @@ export function PowerHour() {
           <textarea
             id="fw-batch"
             rows={8}
-            className={cx(textareaClass, "font-mono text-[12px] leading-[1.6]")}
+            className={cx(textareaClass, " text-[12px] leading-[1.6]")}
             placeholder={mode === "telethon" ? SAMPLE_TELETHON : SAMPLE_SDR}
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
           <div className="flex items-center justify-between gap-2">
-            <button type="button" className="font-mono text-[11px] text-slate underline underline-offset-4 hover:text-ink" onClick={() => setText(mode === "telethon" ? SAMPLE_TELETHON : SAMPLE_SDR)}>
+            <button type="button" className="text-[11px] font-medium text-slate transition-colors hover:text-ink" onClick={() => setText(mode === "telethon" ? SAMPLE_TELETHON : SAMPLE_SDR)}>
               Use sample
             </button>
             <Button variant="primary" onClick={parse} disabled={!text.trim()}>
@@ -211,7 +211,7 @@ export function PowerHour() {
                         <input
                           aria-label={`${k} for row ${i + 1}`}
                           aria-invalid={k !== "fullName" && k !== "phone" && k !== "email" && needsAnchor(r) ? true : undefined}
-                          className={cx(inputClass, "h-7 px-1.5 text-[12px]", (k === "phone" || k === "gradYear") && "font-mono", k !== "fullName" && k !== "phone" && k !== "email" && needsAnchor(r) && "!border-warn")}
+                          className={cx(inputClass, "h-7 px-1.5 text-[12px]", k === "phone" && "font-mono", k !== "fullName" && k !== "phone" && k !== "email" && needsAnchor(r) && "!border-warn")}
                           value={r[k]}
                           onChange={(e) => editRow(i, k, e.target.value)}
                         />
@@ -234,10 +234,10 @@ export function PowerHour() {
             <Button variant="primary" onClick={addAndRun} disabled={!rows.length || bare > 0}>
               Queue &amp; run {rows.length}
               <span aria-hidden className="ml-1 flex items-center gap-0.5 opacity-80">
-                <Kbd className="!border-accent-ink/30 !text-accent-ink">
+                <Kbd className="!border-accent-ink/20 !bg-transparent !text-accent-ink/70">
                   <ModKey />
                 </Kbd>
-                <Kbd className="!border-accent-ink/30 !text-accent-ink">↵</Kbd>
+                <Kbd className="!border-accent-ink/20 !bg-transparent !text-accent-ink/70">↵</Kbd>
               </span>
             </Button>
           </div>

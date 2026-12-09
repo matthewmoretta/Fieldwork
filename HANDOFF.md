@@ -23,7 +23,7 @@ Deploy: push to GitHub, import into Vercel, set `APP_PASSCODE` (and optionally `
 
 All six milestones from the brief.
 
-- **Design system:** warm-paper "editorial dossier" look in light and dark ("ink") themes; Newsreader / Inter / JetBrains Mono via `next/font`; hairlines, 4–6px corners, one green accent; theme saved and follows `prefers-color-scheme` on first load. Works at 1280px; stacks below 900px.
+- **Design system:** obsidian dark workspace by default (`#09090B` page, `#111113` / `#16161A` surfaces, `rgba(255,255,255,0.08)` hairlines, `#F4F4F6` / `#A1A1AA` text), with a matching neutral light theme. Type: Plus Jakarta Sans for display (tracking −0.025em), Inter for UI and body, and JetBrains Mono only for phone numbers, emails, keyboard keys and API-key fields, all self-hosted via `next/font/local`. 14px cards, pill badges, 9px controls, a white primary button, and a periwinkle accent for verified and active states. The theme is saved; it starts dark. Works at 1280px; stacks below 900px.
 - **Security:** passcode checked on every API route (constant-time, SHA-256 + `timingSafeEqual`); per-IP in-memory rate limiting; production banner when `APP_PASSCODE` is unset; nothing sensitive is logged; security headers set.
 - **Settings:** API key and model slug saved in this browser, falling back to env; **Test key** reports invalid key, no credit, model not found, and so on (verified against the real Anthropic API from the build sandbox: a fake key correctly returned "Invalid API key").
 - **Demo Mode:** auto-on with no key; three fictional dossiers (2023 graduate, 2004 Finance Director, UK SaaS VP Engineering); simulated batch delays; offline debrief templates; "Demo" badge.

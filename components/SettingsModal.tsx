@@ -15,13 +15,13 @@ function Section({ title, summary, children, open }: { title: string; summary: s
   return (
     <details open={open} className="group border-t border-hairline py-3 first:border-t-0 first:pt-0">
       <summary className="flex cursor-pointer list-none items-baseline justify-between gap-3 select-none">
-        <span className="label-caps !text-ink">
-          <span aria-hidden className="mr-1.5 inline-block w-2 font-mono text-slate transition-transform group-open:rotate-90">
+        <span className="font-display text-[14px] font-semibold text-ink">
+          <span aria-hidden className="mr-2 inline-block w-2 text-slate transition-transform group-open:rotate-90">
             ›
           </span>
           {title}
         </span>
-        <span className="truncate font-mono text-[10.5px] text-slate">{summary}</span>
+        <span className="truncate text-[11.5px] text-slate">{summary}</span>
       </summary>
       <div className="mt-3 flex flex-col gap-3">{children}</div>
     </details>
@@ -30,7 +30,7 @@ function Section({ title, summary, children, open }: { title: string; summary: s
 
 function Segmented<T extends string | null>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} className="flex w-fit flex-wrap rounded-sm border border-hairline-strong p-0.5">
+    <div role="group" aria-label={label} className="flex w-fit flex-wrap rounded-xs border border-hairline bg-sheet p-0.5">
       {options.map(([v, l]) => (
         <button key={l} type="button" aria-pressed={value === v} onClick={() => onChange(v)} className={cx("h-7 rounded-xs px-3 text-[12.5px] font-medium", value === v ? "bg-accent text-accent-ink" : "text-slate hover:text-ink")}>
           {l}
@@ -171,7 +171,6 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
       open={open}
       onClose={onClose}
       title="Settings"
-      description="Saved in this browser only. Keys go only to your own Fieldwork server, and only to the routes that need them."
       width={620}
       footer={
         <>
@@ -215,7 +214,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
               <KeyField id="fw-gemini" label="Gemini API key (Google AI Studio)" value={s.geminiKey} field="geminiKey" placeholder="AIza…" show={show} serverHas={env.gemini} hint="Free at aistudio.google.com → Get API key." />
               <Field label="Gemini model" htmlFor="fw-gemini-model">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <input id="fw-gemini-model" className={cx(inputClass, "w-56 font-mono text-[12.5px]")} placeholder="gemini-3.5-flash-lite" value={s.geminiModel} onChange={(e) => updateSettings({ geminiModel: e.target.value.trim() })} />
+                  <input id="fw-gemini-model" className={cx(inputClass, "w-56 text-[12.5px]")} placeholder="gemini-3.5-flash-lite" value={s.geminiModel} onChange={(e) => updateSettings({ geminiModel: e.target.value.trim() })} />
                   {GEMINI_PRESETS.map(([slug, l]) => (
                     <Button key={slug} size="sm" variant={(s.geminiModel || "gemini-3.5-flash-lite") === slug ? "secondary" : "ghost"} aria-pressed={(s.geminiModel || "gemini-3.5-flash-lite") === slug} onClick={() => updateSettings({ geminiModel: slug })}>
                       {l}
@@ -230,7 +229,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
             <>
               <Field label="OpenAI-compatible provider (base URL)" htmlFor="fw-oa-base">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <input id="fw-oa-base" className={cx(inputClass, "w-72 font-mono text-[12px]")} placeholder="https://api.groq.com/openai/v1" value={s.openaiBase} onChange={(e) => updateSettings({ openaiBase: e.target.value.trim() })} />
+                  <input id="fw-oa-base" className={cx(inputClass, "w-72 text-[12px]")} placeholder="https://api.groq.com/openai/v1" value={s.openaiBase} onChange={(e) => updateSettings({ openaiBase: e.target.value.trim() })} />
                   {OPENAI_PRESETS.map((p) => (
                     <Button key={p.name} size="sm" variant={s.openaiBase === p.base ? "secondary" : "ghost"} aria-pressed={s.openaiBase === p.base} onClick={() => updateSettings({ openaiBase: p.base, openaiModel: p.model })}>
                       {p.name}
@@ -240,7 +239,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
               </Field>
               <KeyField id="fw-oa-key" label="API key" value={s.openaiKey} field="openaiKey" placeholder="gsk_… or sk-or-…" show={show} serverHas={env.openai} />
               <Field label="Model" htmlFor="fw-oa-model">
-                <input id="fw-oa-model" className={cx(inputClass, "font-mono text-[12.5px]")} placeholder="llama-3.3-70b-versatile" value={s.openaiModel} onChange={(e) => updateSettings({ openaiModel: e.target.value.trim() })} />
+                <input id="fw-oa-model" className={cx(inputClass, "text-[12.5px]")} placeholder="llama-3.3-70b-versatile" value={s.openaiModel} onChange={(e) => updateSettings({ openaiModel: e.target.value.trim() })} />
               </Field>
             </>
           )}
@@ -249,7 +248,7 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
             <>
               <KeyField id="fw-key" label="Anthropic API key" value={s.apiKey} field="apiKey" placeholder="sk-ant-…" show={show} serverHas={env.anthropic} />
               <Field label="Claude model" htmlFor="fw-model" hint={`server default: ${server?.serverModel ?? "claude-sonnet-5-5"}`}>
-                <input id="fw-model" className={cx(inputClass, "font-mono text-[12.5px]")} placeholder="claude-sonnet-5-5" value={s.model} onChange={(e) => updateSettings({ model: e.target.value.trim() })} />
+                <input id="fw-model" className={cx(inputClass, "text-[12.5px]")} placeholder="claude-sonnet-5-5" value={s.model} onChange={(e) => updateSettings({ model: e.target.value.trim() })} />
               </Field>
             </>
           )}

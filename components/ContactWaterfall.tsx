@@ -28,12 +28,12 @@ function Row({ c, n, top }: { c: OverseerContact; n: number; top: boolean }) {
   return (
     <li className="py-2">
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span aria-hidden className="w-4 font-mono text-[10.5px] text-slate tabular">
+        <span aria-hidden className="w-4 text-[11px] text-slate tabular">
           {String(n).padStart(2, "0")}
         </span>
         <span className={cx("inline-flex items-center rounded-sm border bg-sheet", top ? "border-accent" : "border-hairline-strong", muted && "opacity-75")}>
           <a href={c.href} className="flex h-8 items-center gap-2 px-2.5 font-mono text-[12.5px] text-ink hover:text-accent-text" aria-label={`${c.type === "phone" ? "Call" : "Email"} ${c.display}, ${c.status}${c.override ? ", evidence override" : ""}`}>
-            <span className="text-[10px] uppercase tracking-wide text-slate">{c.type === "phone" ? (c.kind === "mobile" ? "Mob" : "Tel") : "Email"}</span>
+            <span className="label-caps">{c.type === "phone" ? (c.kind === "mobile" ? "Mob" : "Tel") : "Email"}</span>
             <span className={cx(c.status === "Undeliverable" && "line-through decoration-1")}>{c.display}</span>
             {c.ext && <span className="text-slate">ext {c.ext}</span>}
           </a>
@@ -46,13 +46,13 @@ function Row({ c, n, top }: { c: OverseerContact; n: number; top: boolean }) {
           </Badge>
         )}
         <Badge tone={STATUS_TONE[c.status]}>{c.status}</Badge>
-        <span className="font-mono text-[10.5px] text-slate" title={c.evidence.map((e) => `${e.provider} (${e.channel})`).join(", ")}>
+        <span className="text-[11px] text-slate" title={c.evidence.map((e) => `${e.provider} (${e.channel})`).join(", ")}>
           {c.providers.join(" + ")}
         </span>
       </div>
       {(c.override || c.flags.length > 0) && (
         <p className="ml-[26px] mt-1 text-[11.5px] leading-snug">
-          {c.override && <span className="italic text-ink">{c.override}</span>}
+          {c.override && <span className="text-ink">{c.override}</span>}
           {c.flags
             .filter((f) => !c.override || !f.includes("previous"))
             .map((f) => (
@@ -138,7 +138,7 @@ export function ContactWaterfall({ rec }: { rec: ProspectRecord }) {
         <h2 className="label-caps">Contact waterfall · Overseer</h2>
         <div className="flex items-center gap-2">
           {busy && (
-            <span className="flex items-center gap-1.5 font-mono text-[10.5px] text-slate" aria-live="polite">
+            <span className="flex items-center gap-1.5 text-[11px] text-slate" aria-live="polite">
               <Spinner /> {busy === "databases" ? "checking databases…" : "checking…"}
             </span>
           )}
@@ -151,7 +151,7 @@ export function ContactWaterfall({ rec }: { rec: ProspectRecord }) {
       </div>
 
       {enrichment?.usedDatabases && enrichment.databases.length > 0 && (
-        <p className="mt-1 font-mono text-[10.5px] text-slate">
+        <p className="mt-1 text-[11px] text-slate">
           {enrichment.databases.map((d, i) => (
             <span key={d.source}>
               {i > 0 && " · "}
@@ -194,7 +194,7 @@ export function ContactWaterfall({ rec }: { rec: ProspectRecord }) {
         </ol>
       )}
       {contacts.length > SHOW && (
-        <button type="button" onClick={() => setAll((x) => !x)} className="mt-1 font-mono text-[11px] text-slate underline underline-offset-4 hover:text-ink" aria-expanded={all}>
+        <button type="button" onClick={() => setAll((x) => !x)} className="mt-1 text-[11px] font-medium text-slate transition-colors hover:text-ink" aria-expanded={all}>
           {all ? "Show fewer" : `Show all ${contacts.length}`}
         </button>
       )}

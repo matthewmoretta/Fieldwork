@@ -3,12 +3,11 @@
 import type { ReactNode } from "react";
 import { Drawer } from "./ui";
 
-function Section({ n, title, children }: { n: string; title: string; children: ReactNode }) {
+function Section({ title, children }: { n?: string; title: string; children: ReactNode }) {
   return (
-    <section className="grid gap-3 border-b border-hairline px-6 py-7 md:grid-cols-[120px_1fr] md:px-8">
-      <div className="font-mono text-[11px] text-slate">§{n}</div>
-      <div>
-        <h3 className="font-serif text-[24px] leading-tight text-ink">{title}</h3>
+    <section className="border-b border-hairline px-6 py-7 md:px-8">
+      <div className="max-w-[68ch]">
+        <h3 className="font-display text-[19px] font-semibold leading-tight text-ink">{title}</h3>
         <div className="mt-3 flex flex-col gap-3 text-[14px] leading-[1.65] text-ink [&_li]:ml-4 [&_li]:list-disc [&_strong]:font-semibold [&_ul]:flex [&_ul]:flex-col [&_ul]:gap-1.5">{children}</div>
       </div>
     </section>
@@ -17,10 +16,10 @@ function Section({ n, title, children }: { n: string; title: string; children: R
 
 export function AboutDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Drawer open={open} onClose={onClose} title="About Fieldwork" kicker="How it works, in plain English" width={820}>
+    <Drawer open={open} onClose={onClose} title="About Fieldwork" width={820}>
       <div className="bg-sheet">
         <div className="border-b border-hairline px-6 py-8 md:px-8">
-          <p className="max-w-[60ch] font-serif text-[21px] leading-[1.45] text-ink">
+          <p className="max-w-[60ch] text-[17px] leading-[1.6] text-ink">
             Fieldwork turns a name and a few clues into a one-page call dossier: who this person is, what to say first, what not to say, and what to do when they push back. It&apos;s built for two kinds of caller: students on a university telethon, and B2B sales development reps.
           </p>
         </div>
@@ -217,7 +216,7 @@ export function AboutDrawer({ open, onClose }: { open: boolean; onClose: () => v
             </li>
           </ul>
         </Section>
-        <p className="px-6 py-6 font-mono text-[11px] text-slate md:px-8">Fieldwork · Demo data is entirely fictional.</p>
+        <p className="px-6 py-6 text-[11.5px] text-slate md:px-8">Fieldwork · Demo data is entirely fictional.</p>
       </div>
     </Drawer>
   );

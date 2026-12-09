@@ -17,19 +17,16 @@ export function Header({ onOpen }: { onOpen: (o: Overlay) => void }) {
   const running = useStore((s) => s.queue.state === "running");
 
   const toggleTheme = () => {
-    const current = theme ?? (document.documentElement.getAttribute("data-theme") as "light" | "dark" | null) ?? "light";
+    const current = theme ?? (document.documentElement.getAttribute("data-theme") as "light" | "dark" | null) ?? "dark";
     updateSettings({ theme: current === "dark" ? "light" : "dark" });
   };
 
   return (
     <header className="top-0 z-30 min-[900px]:sticky border-b border-hairline bg-paper/95 backdrop-blur supports-[backdrop-filter]:bg-paper/85">
       <div className="mx-auto flex min-h-14 w-full max-w-[1520px] flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:py-0 min-[900px]:px-6">
-        <div className="flex items-baseline gap-2">
-          <span className="font-serif text-[22px] font-medium leading-none tracking-[-0.01em] text-ink">Fieldwork</span>
-          <span className="hidden font-mono text-[10.5px] text-slate sm:inline">call dossiers</span>
-        </div>
+        <span className="font-display text-[17px] font-bold leading-none text-ink">Fieldwork</span>
 
-        <div role="group" aria-label="Mode" className="flex rounded-sm border border-hairline-strong bg-sheet p-0.5 sm:ml-2">
+        <div role="group" aria-label="Mode" className="flex rounded-xs border border-hairline bg-sheet p-0.5 sm:ml-2">
           {MODES.map((m) => {
             const active = m === mode;
             return (
@@ -40,12 +37,11 @@ export function Header({ onOpen }: { onOpen: (o: Overlay) => void }) {
                 disabled={running && !active}
                 title={running && !active ? "Finish or pause the Power Hour first" : MODE_LABEL[m].sub}
                 className={cx(
-                  "flex h-7 items-center gap-2 whitespace-nowrap rounded-xs px-2.5 text-[12.5px] font-medium transition-colors disabled:opacity-40",
+                  "flex h-7 items-center gap-2 whitespace-nowrap rounded-xs px-3 text-[12.5px] font-medium transition-colors disabled:opacity-40",
                   active ? "bg-accent text-accent-ink" : "text-slate hover:text-ink",
                 )}
               >
                 {MODE_LABEL[m].title}
-                <span className={cx("hidden font-mono text-[10px] font-normal lg:inline", active ? "opacity-80" : "opacity-70")}>{MODE_LABEL[m].sub}</span>
               </button>
             );
           })}

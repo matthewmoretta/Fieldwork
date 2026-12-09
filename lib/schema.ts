@@ -278,8 +278,23 @@ export const DossierMetaSchema = z.object({
   repaired: z.boolean(),
   emailRegenerated: z.boolean(),
   notes: z.array(z.string()),
+  /** v3: free search engines used for this dossier (empty on the Anthropic path). */
+  engines: z
+    .array(z.object({ engine: z.string(), status: z.enum(["ok", "error", "not-configured"]), results: z.number(), message: z.string() }))
+    .default([]),
 });
 export type DossierMeta = z.infer<typeof DossierMetaSchema>;
+
+/** v3: phone numbers and emails that appeared in public search snippets. */
+export const OsintContactSchema = z.object({
+  type: z.enum(["phone", "email"]),
+  value: z.string(),
+  display: z.string(),
+  url: z.string(),
+  title: z.string(),
+  engines: z.array(z.string()),
+});
+export type OsintContact = z.infer<typeof OsintContactSchema>;
 
 export const DossierFootprintItemSchema = FootprintItemSchema.extend({ stale: z.boolean() });
 export type DossierFootprintItem = z.infer<typeof DossierFootprintItemSchema>;
@@ -291,6 +306,7 @@ const DossierBase = ModelBase.extend({
   // v2 fields default so dossiers saved by v1 still load.
   footprint: z.array(DossierFootprintItemSchema).default([]),
   corporate: CorporateFootprintSchema.nullable().default(null),
+  osintContacts: z.array(OsintContactSchema).default([]),
 });
 
 export const DossierSchema = z.discriminatedUnion("mode", [
@@ -400,10 +416,26 @@ export const DebriefResponseSchema = z.union([
 
 /* Status / key test */
 
+/** v3: which services have a server-side key. Booleans only. */
+export const ENV_SERVICES = ["anthropic", "gemini", "openai", "tavily", "exa", "brave", "apollo", "prospeo", "hunter", "lusha", "companiesHouse"] as const;
+export const EnvFlagsSchema = z.object(Object.fromEntries(ENV_SERVICES.map((s) => [s, z.boolean().default(false)])) as Record<(typeof ENV_SERVICES)[number], z.ZodDefault<z.ZodBoolean>>);
+export type EnvFlags = z.infer<typeof EnvFlagsSchema>;
+export const DeploymentSchema = z.enum(["production", "preview", "development"]).nullable().optional().catch(null);
+export type Deployment = z.infer<typeof DeploymentSchema>;
+
+export const EnvStatusResponseSchema = z.union([z.object({ ok: z.literal(true), env: EnvFlagsSchema, provider: z.enum(["anthropic", "gemini", "openai"]).nullable(), deployment: DeploymentSchema }), ApiErrorSchema]);
+
 export const StatusResponseSchema = z.object({
   ok: z.literal(true),
   hasServerKey: z.boolean(),
   hasServerCompaniesHouseKey: z.boolean().optional().default(false),
+  hasServerGemini: z.boolean().optional().default(false),
+  hasServerOpenAI: z.boolean().optional().default(false),
+  serverProvider: z.string().nullable().optional().default(null),
+  serverSearch: z.array(z.string()).optional().default([]),
+  serverDatabases: z.array(z.string()).optional().default([]),
+  env: EnvFlagsSchema.optional(),
+  deployment: DeploymentSchema,
   serverModel: z.string(),
 });
 

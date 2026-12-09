@@ -1,10 +1,10 @@
 import "server-only";
-import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import type { DebriefRequest, DebriefResult, FollowUp } from "@/lib/schema";
-import { concatText, extractOutermostJson, type LooseBlock } from "@/lib/research/parse";
+import { extractOutermostJson } from "@/lib/research/parse";
+import { complete, type LlmConfig } from "./llm";
 import { BANNED_PHRASES, scanFields } from "@/lib/text";
-import { FieldworkError, mapAnthropicError, type Deadline } from "./anthropic";
+import { FieldworkError, type Deadline } from "./anthropic";
 import { templateDebrief } from "@/lib/debrief/templates";
 
 // Same principle as the research schema: forgiving about format (nulls, missing
@@ -40,7 +40,7 @@ Return ONE JSON object, no code fences:
 ${tele ? "This is a university telethon call. If the outcome is a knockback, the email must thank them warmly and accept their answer, with no further ask (UK Fundraising Regulator Code of Fundraising Practice)." : "This is a B2B SDR call. Keep it plain and specific; no hype."}`;
 }
 
-export async function aiDebrief(client: Anthropic, model: string, deadline: Deadline, req: DebriefRequest): Promise<DebriefResult> {
+export async function aiDebrief(llm: LlmConfig, deadline: Deadline, req: DebriefRequest, completeFn: typeof complete = complete): Promise<DebriefResult> {
   const user = `<call>
 Outcome: ${req.outcome}
 Contact: ${req.prospect.name}${req.prospect.role ? `, ${req.prospect.role}` : ""}${req.prospect.company ? `, ${req.prospect.company}` : ""}
@@ -51,17 +51,8 @@ Caller: ${req.callerName || "(not given)"}
 ${req.notes || "(no notes)"}
 </rough_notes>`;
 
-  let res: Anthropic.Messages.Message;
-  try {
-    res = await client.messages.create(
-      { model, max_tokens: 1_200, system: system(req), messages: [{ role: "user", content: user }] },
-      { timeout: deadline.remaining() },
-    );
-  } catch (err) {
-    throw mapAnthropicError(err, model);
-  }
-
-  const parsed = AiDebriefSchema.safeParse(extractOutermostJson(concatText(res.content as unknown as LooseBlock[])));
+  const res = await completeFn(llm, { system: system(req), user, maxTokens: 1_200, json: true, timeoutMs: deadline.remaining() });
+  const parsed = AiDebriefSchema.safeParse(extractOutermostJson(res.text));
   if (!parsed.success) throw new FieldworkError("parse_failed", "The polished notes came back malformed.");
   const d = parsed.data;
   const fallback = templateDebrief(req);

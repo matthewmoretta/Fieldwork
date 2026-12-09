@@ -27,7 +27,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open <http://localhost:3000> and enter your passcode. If you didn't set one, it's `demo1234`.
+Open <http://localhost:3000> and enter your passcode. If you haven't set `APP_PASSCODE` yet, any passcode works **on your own computer only** (there's a yellow reminder bar). Online, Fieldwork stays locked until you set one: there's no built-in default.
 
 No API key? That's fine: Demo Mode switches on automatically.
 
@@ -54,10 +54,15 @@ Other useful commands:
 
    | Name | Value | Needed? |
    | --- | --- | --- |
-   | `APP_PASSCODE` | A passcode only you know, e.g. a few random words | **Yes.** Without it the app uses `demo1234` and shows a red warning banner. |
+   | `APP_PASSCODE` | A passcode only you know, e.g. a few random words | **Yes.** Without it Fieldwork stays locked and shows a red banner. No passcode is written into the code. |
+   | `AI_PROVIDER` | `gemini`, `openai` or `anthropic` | Optional. Without it, the first provider with a key is used. |
+   | `GEMINI_API_KEY` / `GEMINI_MODEL` | Google AI Studio key / e.g. `gemini-2.5-flash` | Optional (free; see §5). |
+   | `OPENAI_COMPAT_BASE_URL` / `OPENAI_COMPAT_API_KEY` / `OPENAI_COMPAT_MODEL` | e.g. `https://api.groq.com/openai/v1`, your Groq key, `llama-3.3-70b-versatile` | Optional (free; see §5). |
+   | `TAVILY_API_KEY`, `EXA_API_KEY`, `BRAVE_SEARCH_API_KEY` | Free search keys | Optional (see §5). |
+   | `APOLLO_API_KEY`, `PROSPEO_API_KEY`, `HUNTER_API_KEY`, `LUSHA_API_KEY` | Your B2B database keys | Optional (see §5). |
    | `ANTHROPIC_API_KEY` | Your key from the Anthropic Console (starts `sk-ant-`) | Optional. You can paste a key in the app's Settings instead. |
    | `ANTHROPIC_MODEL` | `claude-sonnet-5-5` | Optional. This is already the default. |
-   | `COMPANIES_HOUSE_API_KEY` | Your free Companies House REST key (see §5) | Optional. Without it, Fieldwork searches the Companies House website instead. |
+   | `COMPANIES_HOUSE_API_KEY` | Your free Companies House REST key (see §6) | Optional. Without it, Fieldwork searches the Companies House website instead. |
 
 4. **Redeploy** so the new settings take effect: **Deployments → ⋯ → Redeploy**.
 
@@ -78,7 +83,7 @@ Every time you push to GitHub, Vercel redeploys automatically.
 
 ---
 
-## 4. Get an Anthropic API key and add £5 of credit
+## 4. Option A: Claude (paid, simplest). Get an Anthropic API key and add £5 of credit
 
 1. Go to <https://console.anthropic.com> and create an account.
 2. Open **Billing** (sometimes shown under **Settings → Billing**), add a card, and buy credits. Anthropic bills in US dollars, so £5 buys roughly $6 at current exchange rates (your bank sets the exact rate and may add a fee).
@@ -89,7 +94,44 @@ Tip: in the Console you can set a monthly spend limit so you can never be surpri
 
 ---
 
-## 5. Get a free UK Companies House API key (about 60 seconds)
+## 5. Option B: the £0 stack (free AI, free search, free databases)
+
+Everything here has a free tier, and every key is optional: add as many as you like, either in **Settings** (saved in your browser) or as Vercel environment variables (see §2). Each one has its own **Test** button in Settings.
+
+**1. Free AI: Google Gemini (recommended)**
+1. Go to <https://aistudio.google.com>, sign in with a Google account and click **Get API key → Create API key**.
+2. In Fieldwork: **Settings → AI engine → Gemini (free)**, paste the key, and press **Test AI key**.
+3. The model defaults to `gemini-2.5-flash`; there are quick buttons for `gemini-2.5-pro` and `gemini-flash-latest`. Google limits the 2.5 models to accounts that have used them before, so if the test says the model isn't available, pick **Flash (latest)**.
+
+**Or: Groq or OpenRouter** (also free). Create a key at <https://console.groq.com> or <https://openrouter.ai/keys>, choose **Groq / OpenRouter** in Settings, press the **Groq** or **OpenRouter** button (it fills in the address and a free model), paste the key and test.
+
+**2. Free web search** (free AI models can't search the web on their own, so Fieldwork does it for them):
+- **Tavily**: <https://tavily.com> → sign up → copy the key (1,000 free searches a month).
+- **Exa**: <https://exa.ai> → dashboard → API keys. Best for podcasts, Substack and speaker pages.
+- **Brave Search**: <https://brave.com/search/api/> → choose the free plan → copy the subscription token. Good for UK company pages.
+
+Add one, two or all three. They run at the same time, the results are merged and deduplicated, each result shows which engine found it, and every link in your dossier is checked against what actually came back. A dossier uses up to five searches per engine.
+
+**3. Free UK company data**: the Companies House key, below.
+
+**4. Contact databases** (only if you already have accounts; each has a free plan):
+- **Apollo.io**: Settings → Integrations → API → create a key. Fieldwork gets the work email, job history and company line. Apollo only releases mobile numbers through a delayed webhook, so mobiles come from your extension paste or the other databases.
+- **Prospeo**: <https://app.prospeo.io/api>. Email and mobile (a mobile reveal costs 10 credits).
+- **Hunter.io**: Dashboard → API. Finds a work email, and its verifier spots catch-all domains.
+- **Lusha**: <https://dashboard.lusha.com/enrich/api>. Email and phone, including do-not-call flags, which Fieldwork honours.
+
+Database lookups spend credits, so they run only when you press **Check databases** on a dossier, unless you tick **Auto-enrich** in Settings.
+
+**Keys in Vercel instead of the browser (recommended for a shared or deployed setup).** Every key above can be a Vercel environment variable instead (names in §2 and `.env.example`; `BRAVE_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY` and `GOOGLE_API_KEY` also work). Leave Settings blank and Fieldwork uses them. Each service shows an **env fallback** badge, and its **Test** button checks the Vercel variable directly. The browser only learns *whether* a key is set, never the key itself. Two gotchas:
+- **Redeploy after adding or changing a variable.** Vercel only gives variables to new deployments (Deployments → ⋯ → Redeploy). Then reopen Settings: it re-checks every time.
+- **Scope it to the right environment.** A variable ticked only for Production won't reach a Preview deployment. The "No AI key found" banner names the environment that answered (Preview or Production), so you know which scope is missing.
+- **One variable per row.** A bulk `.env` paste is rejected as a whole if any name already exists (for example `APP_PASSCODE`), so check the list afterwards: every name should appear with the environments you ticked.
+
+**What the £0 stack costs:** nothing, within each provider's free limits. Free tiers have rate limits, so a 15-prospect Power Hour on Gemini's free tier may need a short pause if Google says the limit was hit.
+
+---
+
+## 6. Get a free UK Companies House API key (about 60 seconds)
 
 The key adds the official UK company record to SDR dossiers (and senior alumni): status, incorporation date, industry codes, filing signals such as overdue accounts, new share allotments or new charges, and whether your prospect is a director, plus their other active directorships. It's free and doesn't need a card.
 
@@ -104,7 +146,7 @@ No key? Fieldwork still checks UK companies by asking the research to run a `sit
 
 ---
 
-## 6. Roughly what each dossier costs
+## 7. Roughly what each dossier costs
 
 Prices at the time of writing (check <https://www.anthropic.com/pricing>):
 
@@ -126,11 +168,12 @@ So **£5 covers roughly 50–90 dossiers**: towards the top of that range for te
 
 ---
 
-## 7. How to use it
+## 8. How to use it
 
 1. **Pick a mode** at the top: Uni Telethon or B2B SDR.
 2. **Single prospect:** fill in the name plus at least one anchor (role/company, university, LinkedIn or a clue). Pasting a LinkedIn profile or CRM record gives the best results. Press **Build dossier** (or ⌘/Ctrl + Enter).
-   - **Contact waterfall:** paste the output of Apollo, Lusha, Kaspr (or any contact-finder) into the same box, all at once. Under the box you'll see "Found 3 phones, 3 emails from Apollo, Lusha, Kaspr". On the dossier they're merged, deduplicated and ranked: **Consensus (2+ sources)** first, then **Direct Mobile**, **Direct Line**, **Work Email**, **Personal Email** and **Switchboard / Generic**. Every email domain gets a free MX check, so you'll be warned about typos like gmial.com or dead domains. Phone numbers and emails are never sent to the AI.
+   - **Send to Fieldwork (SDR mode):** click **Get Extension Collector** under the paste box and drag the **Send to Fieldwork** button to your bookmarks bar. On a LinkedIn profile with your Apollo, Lusha or Kaspr panels open, click the bookmark: Fieldwork opens with the page and panel text already pasted, plus the name and LinkedIn URL. The text travels in the link's # fragment (never sent to any server) and is wiped from your history. Browsers don't let any page read inside some extensions' protected frames, so if a panel is missing, select its text before clicking (selected text is always captured).
+   - **Contact waterfall and Overseer:** paste the output of Apollo, Lusha, Kaspr (or any contact-finder) into the same box, all at once. Under the box you'll see "Found 3 phones, 3 emails from Apollo, Lusha, Kaspr". On the dossier they're merged, deduplicated and ranked: **Consensus (2+ sources)** first, then **Direct Mobile**, **Direct Line**, **Work Email**, **Personal Email** and **Switchboard / Generic**. Every email domain gets a free MX check, so you'll be warned about typos like gmial.com or dead domains. Press **Check databases** to add Apollo, Prospeo, Hunter and Lusha. The **Overseer** then explains its choice of phone and email in one line, and shows an **Evidence Override** badge when it trusts a single source with concrete evidence (for example, it matches the current employer's domain) over a majority tied to an old job. Phone numbers and emails are never sent to the AI; for a tie-break it sees only masked descriptions ("UK mobile", "email at halden.co.uk").
 3. **Power Hour:** paste up to 15 prospects (a spreadsheet copy, a CSV, one per line, or a Salesforce, HubSpot or Raiser's Edge export), check the preview table, then **Queue & run**. You can pause, cancel, or refresh the page: it picks up where it left off. If any fail, **Retry failed** runs just those again.
 4. **Before the call:** read the snapshot, hooks, the **Corporate & OSINT footprint** card (Companies House facts, filing signals, podcasts, their own writing and code, and recent company news, every item linked) and the landmines. Edit any script in place and copy it. Set your first name in Settings and it's filled into every script for you. The bar at the top of each dossier stays put, so **Scripts** and **Next prospect** are always one click away.
 5. **During the call:** press **1–4** to open the right objection pivot instantly.
@@ -141,7 +184,7 @@ Press **?** at any time to see the keyboard shortcuts.
 
 ---
 
-## 8. Using this responsibly
+## 9. Using this responsibly
 
 This is a short, plain-English summary, not legal advice. If you're doing this for an employer or a university, follow their data-protection policy first.
 
@@ -149,6 +192,7 @@ This is a short, plain-English summary, not legal advice. If you're doing this f
 - **PECR** (the UK's rules on electronic marketing). Cold *emails* to individuals, including sole traders and some partnerships, generally need their prior consent; emails to people at limited companies are allowed if they're relevant to their job and always include a simple way to opt out. Marketing calls must identify who you are and stop if asked.
 - **TPS and CTPS.** Before any marketing call, check the number against the Telephone Preference Service (personal numbers) or the Corporate TPS (business numbers). Don't call registered numbers unless that person has specifically told you they're happy to hear from you. Most CRMs and calling platforms screen for this; if yours doesn't, ask whoever owns the data.
 - **Fundraising.** Telethon calls must follow the Fundraising Regulator's Code of Fundraising Practice: be honest, never pressure anyone, and take a "no", or any sign of hardship or vulnerability, as the end of the ask.
+- **B2B databases.** Their data is personal data. Only look up people you have a legitimate reason to contact, keep what you need, and respect do-not-call flags. Fieldwork ranks flagged numbers last and labels them.
 - **Contact data from extensions.** Apollo, Lusha, Kaspr and similar tools each have their own terms on how their data may be used and stored. Fieldwork only merges what you paste, keeps it in your browser, and never sends it to the AI. Check numbers against the TPS/CTPS before dialling, as above.
 - **Companies House data** is public-register information, but still personal data when it's about a named director. Fieldwork keeps only their role, dates and other directorships: never their date of birth, nationality or address. In Telethon mode it's caller-only background, so never mention it on the call.
 - **Keep data off shared computers.** Fieldwork stores everything only in your browser. Don't use it on a shared or public computer, use the **Lock** button when you step away, and use **Clear all data** when you've finished a campaign. Don't save your API key in Settings on a machine other people use.

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as research } from "@/app/api/research/route";
 import { POST as status } from "@/app/api/status/route";
 import { resetRateLimits } from "@/lib/server/guard";
@@ -6,7 +6,7 @@ import { hasAnchor } from "@/lib/schema";
 import { personalise } from "@/lib/text";
 import { migrateRecords } from "@/lib/client/persist";
 
-const req = (body: string, headers: Record<string, string> = { "x-app-passcode": "demo1234" }) =>
+const req = (body: string, headers: Record<string, string> = { "x-app-passcode": "vitest-only-passcode" }) =>
   new Request("http://localhost/api/research", { method: "POST", body, headers: { "content-type": "application/json", ...headers } });
 
 describe("API routes (red team)", () => {
@@ -60,5 +60,22 @@ describe("corrupt saved dossiers", () => {
     expect(r!.dossier).toBeNull();
     expect(r!.status).toBe("Failed");
     expect(r!.error?.message).toMatch(/Research again/);
+  });
+});
+
+describe("passcode with nothing hard-coded (v3)", () => {
+  it("locks every route in production when APP_PASSCODE is unset, and opens only in development", async () => {
+    const { passcodeConfig, checkPasscode } = await import("@/lib/server/guard");
+    const was = process.env.APP_PASSCODE;
+    delete process.env.APP_PASSCODE;
+    vi.stubEnv("NODE_ENV", "production");
+    expect(passcodeConfig().lockedInProd).toBe(true);
+    const r = await status(new Request("http://localhost/api/status", { method: "POST", headers: { "x-app-passcode": "anything-at-all" } }));
+    expect(r.status).toBe(401);
+    expect(((await r.json()) as { error: { message: string } }).error.message).toMatch(/set APP_PASSCODE/);
+    vi.stubEnv("NODE_ENV", "development");
+    expect(checkPasscode(new Request("http://x"))).toBe(true);
+    vi.unstubAllEnvs();
+    process.env.APP_PASSCODE = was;
   });
 });

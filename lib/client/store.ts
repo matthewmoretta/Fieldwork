@@ -2,7 +2,8 @@
 
 import { useSyncExternalStore } from "react";
 import type { Mode, ProspectInput, CallerContext, Dossier } from "@/lib/schema";
-import type { CallLog, ProspectRecord, QueueState, Settings, Status } from "./types";
+import type { AiProvider, CallLog, ProspectRecord, QueueState, Settings, Status } from "./types";
+import type { EnvFlags } from "@/lib/schema";
 import { DEFAULT_SETTINGS } from "./types";
 import * as persist from "./persist";
 
@@ -12,7 +13,31 @@ import * as persist from "./persist";
  * `getState()` so it never acts on a stale copy.
  */
 
-export type ServerStatus = { hasServerKey: boolean; serverModel: string; hasServerCompaniesHouseKey?: boolean };
+export type ServerStatus = {
+  hasServerKey: boolean;
+  serverModel: string;
+  hasServerCompaniesHouseKey?: boolean;
+  hasServerGemini?: boolean;
+  hasServerOpenAI?: boolean;
+  serverProvider?: string | null;
+  serverSearch?: string[];
+  serverDatabases?: string[];
+  /** Booleans: which services have a key in the server's environment. */
+  env?: EnvFlags;
+  /** Which Vercel environment answered (production / preview / development), if any. */
+  deployment?: "production" | "preview" | "development" | null;
+};
+
+/** Does the server have a key for this service? (Reads the boolean flags; never a key.) */
+export function envHas(s: AppState, service: keyof EnvFlags): boolean {
+  return Boolean(s.serverStatus?.env?.[service]);
+}
+
+/** The provider that will actually be used: the browser's choice, then the server's AI_PROVIDER, else automatic. */
+export function effectiveProvider(s: AppState = state): AiProvider | null {
+  const p = s.settings.aiProvider ?? s.serverStatus?.serverProvider ?? null;
+  return p === "anthropic" || p === "gemini" || p === "openai" ? p : null;
+}
 
 export type AppState = {
   hydrated: boolean;
@@ -24,7 +49,7 @@ export type AppState = {
   queue: QueueState;
   activeId: string | null;
   serverStatus: ServerStatus | null;
-  insecureDefault: boolean;
+  passcodeNotice: "missing-prod" | "off-dev" | null;
   resumedRun: boolean;
   storageFull: boolean;
 };
@@ -39,7 +64,7 @@ const initial: AppState = {
   queue: { ids: [], state: "idle" },
   activeId: null,
   serverStatus: null,
-  insecureDefault: false,
+  passcodeNotice: null,
   resumedRun: false,
   storageFull: false,
 };
@@ -109,9 +134,44 @@ export function newId() {
   return `id-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
 
+/** Is there a usable AI key for the provider that will actually be used? */
+export function aiConfigured(s: AppState = state): boolean {
+  const st = s.settings;
+  const has = {
+    anthropic: Boolean(st.apiKey || s.serverStatus?.hasServerKey || envHas(s, "anthropic")),
+    gemini: Boolean(st.geminiKey || s.serverStatus?.hasServerGemini || envHas(s, "gemini")),
+    openai: Boolean(st.openaiKey || s.serverStatus?.hasServerOpenAI || envHas(s, "openai")),
+  };
+  const p = effectiveProvider(s);
+  return p ? has[p] : has.anthropic || has.gemini || has.openai;
+}
+
+/**
+ * Pre-flight for a live lookup: null when it can go ahead, otherwise the reason.
+ * Blocks only when NEITHER a browser key NOR a server env key exists for the provider in use.
+ */
+export function aiPreflight(s: AppState = state): string | null {
+  if (isDemo(s) || aiConfigured(s)) return null;
+  const p = effectiveProvider(s);
+  const name = p === "gemini" ? "Gemini" : p === "openai" ? "Groq / OpenRouter" : p === "anthropic" ? "Claude" : "any AI provider";
+  const dep = s.serverStatus?.deployment;
+  const where = dep === "preview" || dep === "production" ? `in Vercel for the ${dep === "preview" ? "Preview" : "Production"} environment` : "in Vercel";
+  return `No AI key found for ${name}, in Settings or on the server. Add one in Settings, or set it ${where} and redeploy. Or turn Demo Mode on.`;
+}
+
+export function setEnvFlags(env: EnvFlags, provider: AiProvider | null, deployment?: ServerStatus["deployment"]) {
+  setState((s) => (s.serverStatus ? { serverStatus: { ...s.serverStatus, env, serverProvider: provider, ...(deployment !== undefined ? { deployment } : {}) } } : {}));
+}
+
 export function isDemo(s: AppState = state) {
   if (s.settings.demo !== null) return s.settings.demo;
-  return !s.settings.apiKey && !s.serverStatus?.hasServerKey;
+  return !aiConfigured(s);
+}
+
+export function dbConfigured(s: AppState = state): string[] {
+  const st = s.settings;
+  const local = [(st.apolloKey || envHas(s, "apollo")) && "Apollo", (st.prospeoKey || envHas(s, "prospeo")) && "Prospeo", (st.hunterKey || envHas(s, "hunter")) && "Hunter", (st.lushaKey || envHas(s, "lusha")) && "Lusha"].filter(Boolean) as string[];
+  return [...new Set([...local, ...(s.serverStatus?.serverDatabases ?? [])])];
 }
 
 export function activeRecord(s: AppState = state) {

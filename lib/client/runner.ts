@@ -40,7 +40,7 @@ async function attemptResearch(id: string, rec: ProspectRecord, opts: { retry: b
     updateRecord(id, (r) => ({ status: "Researching", error: null, attempts: r.attempts + 1 }));
     const res = await research(rec.input, rec.context, opts.signal);
     if (res.ok) {
-      updateRecord(id, { status: "Ready", dossier: res.value, error: null, edits: {} });
+      updateRecord(id, { status: "Ready", dossier: res.value, error: null, edits: {}, enrichment: null });
       return "ok";
     }
     if (opts.signal?.aborted) {

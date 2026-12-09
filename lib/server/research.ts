@@ -1,6 +1,6 @@
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
-import type { CallerContext, CorporateFootprint, Dossier, ModelOutput, ProspectInput, SdrModelOutput } from "@/lib/schema";
+import type { CallerContext, CorporateFootprint, Dossier, ModelOutput, OsintContact, ProspectInput, SdrModelOutput, Source } from "@/lib/schema";
 import { COLD_EMAIL_WORD_LIMIT, LINKEDIN_NOTE_CHAR_LIMIT, MAX_PASTE_CHARS } from "@/lib/schema";
 import { buildDossier } from "@/lib/research/build";
 import {
@@ -14,7 +14,9 @@ import {
 } from "@/lib/research/parse";
 import { repairPrompt, systemPrompt, tightenPrompt, userPrompt } from "@/lib/research/prompts";
 import { countChars, countWords, truncatePaste } from "@/lib/text";
-import { redactContacts } from "@/lib/contacts";
+import { extractHits, redactContacts } from "@/lib/contacts";
+import { buildQueries, runSearchTrio, searchResultsBlock, type EngineRunner, type EngineStatus, type SearchKeys } from "./search";
+import { complete, type LlmConfig } from "./llm";
 import { CompaniesHouseError, guessCompany, lookupCorporateFootprint, type ChGet } from "./companiesHouse";
 import { FieldworkError, mapAnthropicError, type Deadline } from "./anthropic";
 
@@ -43,12 +45,35 @@ function todayUk() {
 }
 
 export type ResearchDeps = {
-  client: Anthropic;
+  /** Anthropic path: Claude with its built-in web search tool. */
+  client?: Anthropic;
   model: string;
   deadline: Deadline;
   /** v2: optional Companies House getter (present when a CH key is configured). */
   chGet?: ChGet | null;
+  /** v3: any other provider (Gemini, Groq, OpenRouter): searches come from the free trio instead. */
+  llm?: LlmConfig;
+  searchKeys?: SearchKeys;
+  searchRunner?: EngineRunner;
+  completeFn?: typeof complete;
 };
+
+/** One plain text call on whichever provider is in use (repair, tighten, pool research). */
+async function textCall(deps: ResearchDeps, system: string, user: string, maxTokens: number, json: boolean): Promise<{ text: string; finish: string }> {
+  if (deps.client) {
+    try {
+      const res = await deps.client.messages.create(
+        { model: deps.model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] },
+        { timeout: Math.max(1_000, deps.deadline.remaining()) },
+      );
+      return { text: concatText(res.content as unknown as LooseBlock[]), finish: String(res.stop_reason) };
+    } catch (err) {
+      throw mapAnthropicError(err, deps.model);
+    }
+  }
+  if (!deps.llm) throw new FieldworkError("no_api_key", "No AI provider configured.");
+  return (deps.completeFn ?? complete)(deps.llm, { system, user, maxTokens, json, timeoutMs: Math.max(1_000, deps.deadline.remaining()) });
+}
 
 /** Telethon: only senior alumni get a Companies House check (most alumni are private individuals). */
 export function wantsCompaniesHouse(p: ProspectInput, now = new Date()): boolean {
@@ -96,7 +121,8 @@ function timeLeft(deadline: Deadline, needMs: number) {
  * assistant turn back unchanged until Claude finishes (or we run out of time).
  */
 async function runSearchTurn(deps: ResearchDeps, system: string, user: string) {
-  const { client, model, deadline } = deps;
+  const { model, deadline } = deps;
+  const client = deps.client!;
   const messages: Anthropic.Messages.MessageParam[] = [{ role: "user", content: user }];
   const allBlocks: LooseBlock[] = [];
   let stopReason: string | null = null;
@@ -132,15 +158,11 @@ async function runSearchTurn(deps: ResearchDeps, system: string, user: string) {
 
 /** One cheap call with no tools: convert messy text into the schema. */
 async function repairJson(deps: ResearchDeps, mode: ProspectInput["mode"], raw: string): Promise<ModelOutput | null> {
-  const { client, model, deadline } = deps;
-  if (deadline.remaining() < 8_000) return null;
+  if (deps.deadline.remaining() < 8_000) return null;
   const p = repairPrompt(mode, raw);
   try {
-    const res = await client.messages.create(
-      { model, max_tokens: RESEARCH_MAX_TOKENS, system: p.system, messages: [{ role: "user", content: p.user }] },
-      { timeout: deadline.remaining() },
-    );
-    const parsed = parseModelOutput(concatText(res.content as unknown as LooseBlock[]), mode);
+    const res = await textCall(deps, p.system, p.user, RESEARCH_MAX_TOKENS, true);
+    const parsed = parseModelOutput(res.text, mode);
     return parsed.ok ? parsed.data : null;
   } catch {
     return null;
@@ -155,15 +177,11 @@ async function tightenSdr(deps: ResearchDeps, out: SdrModelOutput): Promise<{ ou
   const emailOver = countWords(out.scripts.coldEmail) > COLD_EMAIL_WORD_LIMIT;
   const noteOver = countChars(out.scripts.linkedinNote) > LINKEDIN_NOTE_CHAR_LIMIT;
   if (!emailOver && !noteOver) return { out, regenerated: false };
-  const { client, model, deadline } = deps;
-  if (deadline.remaining() < 6_000) return { out, regenerated: false };
+  if (deps.deadline.remaining() < 6_000) return { out, regenerated: false };
   const p = tightenPrompt(out.scripts.coldEmail, out.scripts.linkedinNote);
   try {
-    const res = await client.messages.create(
-      { model, max_tokens: 600, system: p.system, messages: [{ role: "user", content: p.user }] },
-      { timeout: deadline.remaining() },
-    );
-    const json = extractOutermostJson(concatText(res.content as unknown as LooseBlock[])) as
+    const res = await textCall(deps, p.system, p.user, 600, true);
+    const json = extractOutermostJson(res.text) as
       | { coldEmail?: unknown; linkedinNote?: unknown }
       | undefined;
     const next = { ...out.scripts };
@@ -178,18 +196,58 @@ async function tightenSdr(deps: ResearchDeps, out: SdrModelOutput): Promise<{ ou
 
 export async function researchProspect(deps: ResearchDeps, prospect: ProspectInput, context?: CallerContext): Promise<Dossier> {
   const { text: pasted, truncated } = truncatePaste(prospect.pastedNotes ?? "", MAX_PASTE_CHARS);
-  const system = systemPrompt(prospect.mode, todayUk());
   const notes: string[] = [];
-  const corporate = await fetchCorporate(deps, prospect, notes);
-  // Phones and emails from extension dumps never go to the model: research doesn't need them.
-  const user = userPrompt(prospect, redactContacts(pasted), context, corporate);
 
-  const { blocks, stopReason } = await runSearchTurn(deps, system, user);
-  const text = concatText(blocks);
-  const { sources, errors } = collectSearchResults(blocks);
-  if (errors.length) notes.push(`Some searches failed (${[...new Set(errors)].join(", ")}); the dossier leans more on your pasted notes.`);
-  if (stopReason === "max_tokens") notes.push("The response hit its length limit and was repaired.");
-  if (stopReason === "pause_turn") notes.push("The search turn was still running when time ran short.");
+  let text: string;
+  let sources: Source[];
+  let citationUrls: string[] = [];
+  let searchCount: number;
+  let corporate: CorporateFootprint | null;
+  let engines: EngineStatus[] = [];
+  let osintContacts: OsintContact[] = [];
+
+  if (deps.client) {
+    // Anthropic: Claude runs its own web searches (unchanged v1/v2 path).
+    const system = systemPrompt(prospect.mode, todayUk());
+    corporate = await fetchCorporate(deps, prospect, notes);
+    // Phones and emails from extension dumps never go to the model: research doesn't need them.
+    const user = userPrompt(prospect, redactContacts(pasted), context, corporate);
+    const turn = await runSearchTurn(deps, system, user);
+    text = concatText(turn.blocks);
+    const collected = collectSearchResults(turn.blocks);
+    sources = collected.sources;
+    citationUrls = collectCitationUrls(turn.blocks);
+    searchCount = countSearches(turn.blocks);
+    if (collected.errors.length) notes.push(`Some searches failed (${[...new Set(collected.errors)].join(", ")}); the dossier leans more on your pasted notes.`);
+    if (turn.stopReason === "max_tokens") notes.push("The response hit its length limit and was repaired.");
+    if (turn.stopReason === "pause_turn") notes.push("The search turn was still running when time ran short.");
+  } else {
+    // Free stack: Companies House and the search trio in parallel, then one AI call over the pooled results.
+    const keys = deps.searchKeys ?? {};
+    const queries = buildQueries(prospect, { hasCompaniesHouseKey: Boolean(deps.chGet) });
+    const searchBudget = Math.min(9_000, Math.max(2_000, deps.deadline.remaining() / 4));
+    const [corp, search] = await Promise.allSettled([
+      fetchCorporate(deps, prospect, notes),
+      Object.keys(keys).length ? runSearchTrio(queries, keys, searchBudget, deps.searchRunner) : Promise.resolve({ hits: [], engines: [] as EngineStatus[], searchesRun: 0 }),
+    ]);
+    corporate = corp.status === "fulfilled" ? corp.value : null;
+    const pool = search.status === "fulfilled" ? search.value : { hits: [], engines: [] as EngineStatus[], searchesRun: 0 };
+    engines = pool.engines;
+    if (!Object.keys(keys).length) notes.push("No web search keys set (Tavily, Exa or Brave), so this dossier uses only your notes and Companies House. Add a free key in Settings for public research.");
+    for (const e of pool.engines) if (e.status === "error") notes.push(`${e.engine} search failed: ${e.message}.`);
+    osintContacts = pool.hits.flatMap((h) =>
+      extractHits({ text: h.snippet }).map((c) => ({ type: c.type, value: c.value, display: c.display, url: h.url, title: h.title, engines: h.engines })),
+    );
+    const system = systemPrompt(prospect.mode, todayUk(), "pool");
+    const user = `${userPrompt(prospect, redactContacts(pasted), context, corporate)}\n\n${searchResultsBlock(pool.hits.map((h) => ({ ...h, snippet: redactContacts(h.snippet) })))}`;
+    timeLeft(deps.deadline, 6_000);
+    const res = await textCall(deps, system, user, RESEARCH_MAX_TOKENS, true);
+    if (res.finish === "refusal") throw new FieldworkError("refusal", "The AI declined this request. Check the details you entered and try again.");
+    if (res.finish === "length") notes.push("The response hit its length limit and was repaired.");
+    text = res.text;
+    sources = pool.hits.map((h) => ({ url: h.url, title: h.title, pageAge: h.date }));
+    searchCount = pool.searchesRun;
+  }
 
   let parsed = parseModelOutput(text, prospect.mode);
   let repaired = false;
@@ -215,11 +273,13 @@ export async function researchProspect(deps: ResearchDeps, prospect: ProspectInp
 
   return buildDossier(output, {
     mode: prospect.mode,
-    model: deps.model,
+    model: deps.llm ? `${deps.llm.provider}:${deps.model}` : deps.model,
     searchSources: sources,
-    citationUrls: collectCitationUrls(blocks),
+    citationUrls,
     pastedText: [pasted, prospect.linkedinUrl ?? ""].join("\n"),
-    searchCount: countSearches(blocks),
+    searchCount,
+    engines,
+    osintContacts,
     truncatedInput: truncated,
     repaired,
     emailRegenerated,

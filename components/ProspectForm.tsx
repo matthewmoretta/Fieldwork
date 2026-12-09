@@ -2,8 +2,10 @@
 
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { buildWaterfall, summariseWaterfall } from "@/lib/contacts";
+import { takeCollected } from "@/lib/collector";
+import { ExtensionCollector } from "./ExtensionCollector";
 import { MAX_PASTE_CHARS, ProspectInputSchema, hasAnchor, type Mode, type ProspectInputDraft } from "@/lib/schema";
-import { addRecords, createRecord, getState, isDemo, setActive, useStore } from "@/lib/client/store";
+import { addRecords, aiPreflight, createRecord, getState, isDemo, setActive, setMode, useStore } from "@/lib/client/store";
 import { researchRecord } from "@/lib/client/runner";
 import { fixturesForMode } from "@/lib/fixtures/demo";
 import { Button, Field, Kbd, ModKey, cx, inputClass, textareaClass } from "./ui";
@@ -34,6 +36,30 @@ export function ProspectForm() {
   const uid = useId();
   const d = drafts[mode];
 
+  // Text sent by the "Send to Fieldwork" bookmarklet.
+  const [collected, setCollected] = useState<string | null>(null);
+  useEffect(() => {
+    const c = takeCollected();
+    if (!c) return;
+    // The collector is a B2B tool (LinkedIn + contact extensions), so a hand-off lands in SDR mode.
+    setMode("sdr");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off hand-off from sessionStorage
+    setDrafts((all) => {
+      const cur = all.sdr;
+      return {
+        ...all,
+        sdr: {
+          ...cur,
+          fullName: cur.fullName || c.name || "",
+          linkedinUrl: cur.linkedinUrl || c.linkedinUrl || "",
+          pastedNotes: [cur.pastedNotes, c.text].filter(Boolean).join("\n\n").slice(0, 60_000),
+        },
+      };
+    });
+    setExpanded(true);
+    setCollected(`Collected ${c.text.length.toLocaleString("en-GB")} characters${c.source ? ` from ${c.source}` : ""}. Check it, add an anchor if needed, then build the dossier.`);
+  }, []);
+
   useEffect(() => {
     const focus = () => setTimeout(() => nameRef.current?.focus(), 0);
     window.addEventListener("fw:focus-name", focus);
@@ -52,6 +78,12 @@ export function ProspectForm() {
       return;
     }
     const p = parsed.data;
+    // Pre-flight: block only when there's no key in Settings AND none on the server.
+    const missingKey = aiPreflight();
+    if (missingKey) {
+      setError(missingKey);
+      return;
+    }
     if (!hasAnchor(p)) {
       setError("Add at least one anchor (role/company, university, LinkedIn or a clue) so Fieldwork never searches a bare name.");
       return;
@@ -170,6 +202,12 @@ export function ProspectForm() {
             {expanded ? "Collapse" : "Expand"}
           </button>
         </div>
+        {collected && (
+          <p role="status" className="rounded-sm border border-accent/40 bg-accent-soft px-2.5 py-1.5 text-[12px] text-ink">
+            {collected}
+          </p>
+        )}
+        {mode === "sdr" && <ExtensionCollector />}
       </Field>
 
       {error && (

@@ -23,6 +23,7 @@ const meta = (mode: Mode, sources: { url: string; title: string; pageAge: string
   repaired: false,
   emailRegenerated: false,
   notes: [],
+  engines: [],
   ...extra,
 });
 
@@ -139,6 +140,7 @@ const isla: Fixture = {
     ],
     footprint: [],
     corporate: null,
+    osintContacts: [],
     meta: meta("telethon", [
       { url: "https://larchmere-consulting.example/news/graduate-climate-risk-2026", title: "Larchmere expands climate-risk graduate intake", pageAge: "March 12, 2026" },
       { url: "https://ashworth-su.example/societies/hillwalking/snowdonia-2026", title: "Hillwalking Society: first funded beginners' trip", pageAge: "October 4, 2026" },
@@ -290,6 +292,7 @@ const marcus: Fixture = {
       notes: ["From Companies House pages found by web search (no API key set). Add a free key in Settings for fuller, faster data."],
       retrievedAt: "2026-12-01T18:30:00.000Z",
     },
+    osintContacts: [],
     meta: meta("telethon", [
       { url: "https://companies-house.example/company/FW031187", title: "CORVE & TAMAR FOODS LTD overview - Find and update company information", pageAge: null },
       { url: "https://companies-house.example/company/FW031187/officers", title: "CORVE & TAMAR FOODS LTD people", pageAge: null },
@@ -321,7 +324,7 @@ const priya: Fixture = {
     email: "priya@halden-analytics.example",
     clue: "Previously at Fernbrook Payments; based in Manchester",
     pastedNotes:
-      "Priya Natarajan-Hale · VP Engineering at Halden Analytics · Manchester. Experience: VP Engineering, Halden Analytics (Jan 2025–present). Head of Platform, Fernbrook Payments (2019–2024). Senior SRE, Fernbrook Payments (2016–2019). About: Building calm, reliable platforms. Talks about on-call health and blameless post-mortems. Featured: 'On-call without burnout' talk, NorthDevOps 2026 https://northdevops.example/2026/talks/on-call-without-burnout\n\n--- Apollo ---\nPriya Natarajan-Hale · VP Engineering · Halden Analytics\nWork email: priya@halden-analytics.example\nMobile: +44 7700 900123\nCompany phone: +44 161 496 0000\n\n--- Lusha ---\nDirect: 07700 900123\npriya@halden-analytics.example\n\n--- Kaspr ---\nPhone: 020 7946 0321 (direct)\np.natarajanhale@gmail.com\ninfo@halden-analytics.example",
+      "Priya Natarajan-Hale · VP Engineering at Halden Analytics · Manchester. Experience: VP Engineering, Halden Analytics (Jan 2025–present). Head of Platform, Fernbrook Payments (2019–2024). Senior SRE, Fernbrook Payments (2016–2019). About: Building calm, reliable platforms. Talks about on-call health and blameless post-mortems. Featured: 'On-call without burnout' talk, NorthDevOps 2026 https://northdevops.example/2026/talks/on-call-without-burnout\n\n--- Apollo ---\nPriya Natarajan-Hale · VP Engineering · Halden Analytics\nWork email: priya.nh@fernbrook-payments.example\nMobile: +44 7700 900123\nCompany phone: +44 161 496 0000\n\n--- Lusha ---\nDirect: 07700 900123\npriya.nh@fernbrook-payments.example\n\n--- Kaspr ---\nPhone: 020 7946 0321 (direct)\np.natarajanhale@gmail.com\ninfo@halden-analytics.example",
   },
   dossier: {
     mode: "sdr",
@@ -503,6 +506,7 @@ const priya: Fixture = {
       notes: [],
       retrievedAt: "2026-12-01T18:30:00.000Z",
     },
+    osintContacts: [],
     meta: meta("sdr", [
       { url: "https://pagerdiaries.example/episodes/41", title: "Episode 41: Scaling on-call without scaling burnout", pageAge: "August 14, 2026" },
       { url: "https://calmplatforms.example/pager-load-is-a-leadership-metric", title: "Pager load is a leadership metric", pageAge: "March 2, 2026" },

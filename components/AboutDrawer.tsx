@@ -130,7 +130,46 @@ export function AboutDrawer({ open, onClose }: { open: boolean; onClose: () => v
           </p>
         </Section>
 
-        <Section n="6" title="Workflow architecture">
+        <Section n="6" title="The Evidence-Weighted Contact Overseer">
+          <p>
+            Contact databases disagree, and the majority is often wrong: three databases can all hold the email from someone&apos;s <em>last</em> job. The Overseer decides which number to dial and which address to send to, and explains why in one line.
+          </p>
+          <ul>
+            <li>
+              <strong>Gather everything.</strong> Apollo, Prospeo, Hunter and Lusha via their APIs; Apollo, Lusha and Kaspr panels via the paste box or the <em>Send to Fieldwork</em> bookmarklet; numbers and emails in public search snippets; DNS MX checks; and Hunter&apos;s verifier for catch-all domains.
+            </li>
+            <li>
+              <strong>Vote fairly.</strong> Identical values are merged (+44 7… and 07… are one number) and every source is recorded. Consensus counts <em>independent</em> providers, so Apollo&apos;s API and Apollo&apos;s extension are one vote. Direct mobiles beat switchboards; MX-verified work emails beat unverified ones; do-not-call numbers and undeliverable addresses sink to the bottom.
+            </li>
+            <li>
+              <strong>Override on evidence.</strong> When the majority is tied to a previous employer (from database job histories or the pasted LinkedIn text), won&apos;t deliver, or is on a do-not-call list, and a single outlier matches the <em>current</em> employer&apos;s domain, the outlier is promoted with an <strong>Evidence Override</strong> badge: <em>“Outlier selected: matches current employer domain; the 3-source majority address is linked to their previous role.”</em>
+            </li>
+            <li>
+              <strong>AI only for real ties.</strong> If the rules can&apos;t separate two plausible contacts, an AI cross-check weighs them against the current employer, location and recent signals. It sees <em>masked</em> candidates (no digits, no full addresses), can only pick from them, and its one-line reason is shown.
+            </li>
+          </ul>
+        </Section>
+
+        <Section n="7" title="The £0 stack">
+          <p>Fieldwork can run entirely on free tiers:</p>
+          <ul>
+            <li>
+              <strong>AI:</strong> Google Gemini through Google AI Studio, or Llama models on Groq or OpenRouter. Claude remains an option and runs its own web searches.
+            </li>
+            <li>
+              <strong>Search:</strong> Tavily, Exa and Brave run in parallel. Results are merged, tagged with the engine that found them, and every link is checked against what came back.
+            </li>
+            <li>
+              <strong>Company record:</strong> the free UK Companies House API.
+            </li>
+            <li>
+              <strong>Contacts:</strong> the free plans of Apollo, Prospeo, Hunter and Lusha, queried only when you ask, because they spend credits.
+            </li>
+          </ul>
+          <p>Every outside call has its own timeout and runs under <code className="font-mono text-[12.5px]">Promise.allSettled</code>, so one slow or unconfigured service never breaks a lookup.</p>
+        </Section>
+
+        <Section n="8" title="Workflow architecture">
           <ul>
             <li>
               <strong>Front end:</strong> a Next.js app. Dossiers, queues and call logs are stored only in your browser.
@@ -153,7 +192,7 @@ export function AboutDrawer({ open, onClose }: { open: boolean; onClose: () => v
           </ul>
         </Section>
 
-        <Section n="7" title="Safeguards">
+        <Section n="9" title="Safeguards">
           <ul>
             <li>
               <strong>Professional information only.</strong> Work history, company news, published talks and the record you supply. Never family, health, home address, personal social media, religion or politics.
@@ -168,7 +207,10 @@ export function AboutDrawer({ open, onClose }: { open: boolean; onClose: () => v
               <strong>Prompt-injection resistant.</strong> Pasted text and web pages are treated as data, never instructions.
             </li>
             <li>
-              <strong>Locked down.</strong> Every API route checks a passcode on the server with a constant-time comparison, and is rate-limited per IP. Keys, passcodes and prospect details are never logged.
+              <strong>Locked down.</strong> Every API route checks a passcode (kept only in the server&apos;s APP_PASSCODE, never in the code) with a constant-time comparison, and is rate-limited per IP. If no passcode is set in production, Fieldwork stays locked. Keys, passcodes and prospect details are never logged, and a custom AI base URL must be public https (no requests into private networks).
+            </li>
+            <li>
+              <strong>Do-not-call respected.</strong> Numbers a database flags as do-not-call are marked and ranked last.
             </li>
             <li>
               <strong>Your responsibilities.</strong> Check the TPS and CTPS before cold calling, follow UK GDPR and PECR, and don&apos;t keep prospect data on shared computers.

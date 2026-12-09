@@ -14,7 +14,7 @@ Checks (all pass with zero errors at handoff):
 npm run build        # production build
 npm run lint         # ESLint (next/core-web-vitals + TypeScript rules)
 npx tsc --noEmit     # strict type-check (also: npm run typecheck)
-npm test             # Vitest: 174 tests across 16 files
+npm test             # Vitest: 182 tests across 17 files
 ```
 
 Deploy: push to GitHub, import into Vercel, set `APP_PASSCODE` (and optionally `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`) under Settings → Environment Variables. Full steps in README.md.

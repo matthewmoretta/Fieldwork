@@ -65,7 +65,7 @@ describe("process.env fallbacks when the browser sends no key", () => {
   it("AI: Gemini from GEMINI_API_KEY with blank Settings, browser key overrides env", () => {
     process.env.GEMINI_API_KEY = "AQ.env-key";
     process.env.AI_PROVIDER = "gemini";
-    expect(resolveLlm(req())).toMatchObject({ provider: "gemini", apiKey: "AQ.env-key", model: "gemini-2.5-flash" });
+    expect(resolveLlm(req())).toMatchObject({ provider: "gemini", apiKey: "AQ.env-key", model: "gemini-3.5-flash-lite" });
     expect(resolveLlm(req({ "x-gemini-key": "AIza-browser" }))!.apiKey).toBe("AIza-browser");
     // Browser picks Gemini, only the server has the key: still works.
     delete process.env.AI_PROVIDER;

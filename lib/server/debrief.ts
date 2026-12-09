@@ -51,7 +51,7 @@ Caller: ${req.callerName || "(not given)"}
 ${req.notes || "(no notes)"}
 </rough_notes>`;
 
-  const res = await completeFn(llm, { system: system(req), user, maxTokens: 1_200, json: true, timeoutMs: deadline.remaining() });
+  const res = await completeFn(llm, { system: system(req), user, maxTokens: 1_200, json: true, timeoutMs: deadline.remaining(), thinkingLevel: "minimal" });
   const parsed = AiDebriefSchema.safeParse(extractOutermostJson(res.text));
   if (!parsed.success) throw new FieldworkError("parse_failed", "The polished notes came back malformed.");
   const d = parsed.data;

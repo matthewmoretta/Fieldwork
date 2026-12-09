@@ -56,7 +56,7 @@ Other useful commands:
    | --- | --- | --- |
    | `APP_PASSCODE` | A passcode only you know, e.g. a few random words | **Yes.** Without it Fieldwork stays locked and shows a red banner. No passcode is written into the code. |
    | `AI_PROVIDER` | `gemini`, `openai` or `anthropic` | Optional. Without it, the first provider with a key is used. |
-   | `GEMINI_API_KEY` / `GEMINI_MODEL` | Google AI Studio key / e.g. `gemini-2.5-flash` | Optional (free; see §5). |
+   | `GEMINI_API_KEY` / `GEMINI_MODEL` | Google AI Studio key / e.g. `gemini-3.5-flash-lite` | Optional (free; see §5). |
    | `OPENAI_COMPAT_BASE_URL` / `OPENAI_COMPAT_API_KEY` / `OPENAI_COMPAT_MODEL` | e.g. `https://api.groq.com/openai/v1`, your Groq key, `llama-3.3-70b-versatile` | Optional (free; see §5). |
    | `TAVILY_API_KEY`, `EXA_API_KEY`, `BRAVE_SEARCH_API_KEY` | Free search keys | Optional (see §5). |
    | `APOLLO_API_KEY`, `PROSPEO_API_KEY`, `HUNTER_API_KEY`, `LUSHA_API_KEY` | Your B2B database keys | Optional (see §5). |
@@ -101,7 +101,7 @@ Everything here has a free tier, and every key is optional: add as many as you l
 **1. Free AI: Google Gemini (recommended)**
 1. Go to <https://aistudio.google.com>, sign in with a Google account and click **Get API key → Create API key**.
 2. In Fieldwork: **Settings → AI engine → Gemini (free)**, paste the key, and press **Test AI key**.
-3. The model defaults to `gemini-2.5-flash`; there are quick buttons for `gemini-2.5-pro` and `gemini-flash-latest`. Google limits the 2.5 models to accounts that have used them before, so if the test says the model isn't available, pick **Flash (latest)**.
+3. The model defaults to `gemini-3.5-flash-lite` (the **Flash (latest)** button); there are also quick buttons for `gemini-2.5-flash` and `gemini-2.5-pro`. On Gemini 3 models Fieldwork asks for minimal thinking and caps search context at about 12,000 characters, so a full dossier fits comfortably inside Vercel's 60-second limit.
 
 **Or: Groq or OpenRouter** (also free). Create a key at <https://console.groq.com> or <https://openrouter.ai/keys>, choose **Groq / OpenRouter** in Settings, press the **Groq** or **OpenRouter** button (it fills in the address and a free model), paste the key and test.
 

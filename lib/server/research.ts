@@ -15,7 +15,7 @@ import {
 import { repairPrompt, systemPrompt, tightenPrompt, userPrompt } from "@/lib/research/prompts";
 import { countChars, countWords, truncatePaste } from "@/lib/text";
 import { extractHits, redactContacts } from "@/lib/contacts";
-import { buildQueries, runSearchTrio, searchResultsBlock, type EngineRunner, type EngineStatus, type SearchKeys } from "./search";
+import { buildQueries, fitHits, runSearchTrio, searchResultsBlock, type EngineRunner, type EngineStatus, type SearchKeys } from "./search";
 import { complete, type LlmConfig } from "./llm";
 import { CompaniesHouseError, guessCompany, lookupCorporateFootprint, type ChGet } from "./companiesHouse";
 import { FieldworkError, mapAnthropicError, type Deadline } from "./anthropic";
@@ -59,7 +59,10 @@ export type ResearchDeps = {
 };
 
 /** One plain text call on whichever provider is in use (repair, tighten, pool research). */
-async function textCall(deps: ResearchDeps, system: string, user: string, maxTokens: number, json: boolean): Promise<{ text: string; finish: string }> {
+/** The longest a single free-stack dossier call may run, inside the route's 60-second limit. */
+export const DOSSIER_CALL_TIMEOUT_MS = 45_000;
+
+async function textCall(deps: ResearchDeps, system: string, user: string, maxTokens: number, json: boolean, capMs = Infinity): Promise<{ text: string; finish: string }> {
   if (deps.client) {
     try {
       const res = await deps.client.messages.create(
@@ -72,7 +75,8 @@ async function textCall(deps: ResearchDeps, system: string, user: string, maxTok
     }
   }
   if (!deps.llm) throw new FieldworkError("no_api_key", "No AI provider configured.");
-  return (deps.completeFn ?? complete)(deps.llm, { system, user, maxTokens, json, timeoutMs: Math.max(1_000, deps.deadline.remaining()) });
+  // Gemini 3+: minimal thinking so reasoning doesn't eat the time budget (ignored by other providers and older models).
+  return (deps.completeFn ?? complete)(deps.llm, { system, user, maxTokens, json, timeoutMs: Math.max(1_000, Math.min(capMs, deps.deadline.remaining())), thinkingLevel: "minimal" });
 }
 
 /** Telethon: only senior alumni get a Companies House check (most alumni are private individuals). */
@@ -239,13 +243,15 @@ export async function researchProspect(deps: ResearchDeps, prospect: ProspectInp
       extractHits({ text: h.snippet }).map((c) => ({ type: c.type, value: c.value, display: c.display, url: h.url, title: h.title, engines: h.engines })),
     );
     const system = systemPrompt(prospect.mode, todayUk(), "pool");
-    const user = `${userPrompt(prospect, redactContacts(pasted), context, corporate)}\n\n${searchResultsBlock(pool.hits.map((h) => ({ ...h, snippet: redactContacts(h.snippet) })))}`;
+    // Only the best-ranked results that fit ~12,000 characters go to the model, and only those count as sources.
+    const shown = fitHits(pool.hits.map((h) => ({ ...h, snippet: redactContacts(h.snippet) })));
+    const user = `${userPrompt(prospect, redactContacts(pasted), context, corporate)}\n\n${searchResultsBlock(shown)}`;
     timeLeft(deps.deadline, 6_000);
-    const res = await textCall(deps, system, user, RESEARCH_MAX_TOKENS, true);
+    const res = await textCall(deps, system, user, RESEARCH_MAX_TOKENS, true, DOSSIER_CALL_TIMEOUT_MS);
     if (res.finish === "refusal") throw new FieldworkError("refusal", "The AI declined this request. Check the details you entered and try again.");
     if (res.finish === "length") notes.push("The response hit its length limit and was repaired.");
     text = res.text;
-    sources = pool.hits.map((h) => ({ url: h.url, title: h.title, pageAge: h.date }));
+    sources = shown.map((h) => ({ url: h.url, title: h.title, pageAge: h.date }));
     searchCount = pool.searchesRun;
   }
 

@@ -108,7 +108,7 @@ describe("AI providers", () => {
 
   it("picks the provider the browser selected, else the first with a key", () => {
     const req = (h: Record<string, string>) => new Request("http://x", { headers: h });
-    expect(resolveLlm(req({ "x-ai-provider": "gemini", "x-gemini-key": "g" }))).toMatchObject({ provider: "gemini", model: "gemini-2.5-flash" });
+    expect(resolveLlm(req({ "x-ai-provider": "gemini", "x-gemini-key": "g" }))).toMatchObject({ provider: "gemini", model: "gemini-3.5-flash-lite" });
     expect(resolveLlm(req({ "x-ai-provider": "openai", "x-openai-key": "o", "x-openai-base": "https://openrouter.ai/api/v1", "x-openai-model": "meta-llama/llama-3.3-70b-instruct:free" }))).toMatchObject({ provider: "openai", baseUrl: "https://openrouter.ai/api/v1" });
     expect(resolveLlm(req({ "x-ai-provider": "gemini" }))).toBeNull();
     expect(resolveLlm(req({ "x-openai-key": "o", "x-openai-base": "http://insecure.example" }))).toBeNull();

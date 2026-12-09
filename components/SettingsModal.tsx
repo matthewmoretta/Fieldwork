@@ -126,7 +126,7 @@ function KeyField({
 const GEMINI_PRESETS: [string, string][] = [
   ["gemini-2.5-flash", "2.5 Flash"],
   ["gemini-2.5-pro", "2.5 Pro"],
-  ["gemini-flash-latest", "Flash (latest)"],
+  ["gemini-3.5-flash-lite", "Flash (latest)"],
 ];
 const OPENAI_PRESETS: { name: string; base: string; model: string }[] = [
   { name: "Groq", base: "https://api.groq.com/openai/v1", model: "llama-3.3-70b-versatile" },
@@ -215,9 +215,9 @@ export function SettingsModal({ open, onClose }: { open: boolean; onClose: () =>
               <KeyField id="fw-gemini" label="Gemini API key (Google AI Studio)" value={s.geminiKey} field="geminiKey" placeholder="AIza…" show={show} serverHas={env.gemini} hint="Free at aistudio.google.com → Get API key." />
               <Field label="Gemini model" htmlFor="fw-gemini-model">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <input id="fw-gemini-model" className={cx(inputClass, "w-56 font-mono text-[12.5px]")} placeholder="gemini-2.5-flash" value={s.geminiModel} onChange={(e) => updateSettings({ geminiModel: e.target.value.trim() })} />
+                  <input id="fw-gemini-model" className={cx(inputClass, "w-56 font-mono text-[12.5px]")} placeholder="gemini-3.5-flash-lite" value={s.geminiModel} onChange={(e) => updateSettings({ geminiModel: e.target.value.trim() })} />
                   {GEMINI_PRESETS.map(([slug, l]) => (
-                    <Button key={slug} size="sm" variant={(s.geminiModel || "gemini-2.5-flash") === slug ? "secondary" : "ghost"} aria-pressed={(s.geminiModel || "gemini-2.5-flash") === slug} onClick={() => updateSettings({ geminiModel: slug })}>
+                    <Button key={slug} size="sm" variant={(s.geminiModel || "gemini-3.5-flash-lite") === slug ? "secondary" : "ghost"} aria-pressed={(s.geminiModel || "gemini-3.5-flash-lite") === slug} onClick={() => updateSettings({ geminiModel: slug })}>
                       {l}
                     </Button>
                   ))}

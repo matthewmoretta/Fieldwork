@@ -19,7 +19,7 @@ export type LlmConfig = { provider: Provider; apiKey: string; model: string; bas
 
 export const DEFAULT_MODELS: Record<Provider, string> = {
   anthropic: "claude-sonnet-5-5",
-  gemini: "gemini-2.5-flash",
+  gemini: "gemini-3.5-flash-lite",
   openai: "llama-3.3-70b-versatile",
 };
 export const DEFAULT_OPENAI_BASE = "https://api.groq.com/openai/v1";
@@ -156,7 +156,15 @@ async function fetchJson(url: string, init: RequestInit, timeoutMs: number, prov
 
 /* ------------------------------- completion ------------------------------- */
 
-export type CompleteOptions = { system: string; user: string; maxTokens: number; json?: boolean; timeoutMs: number; temperature?: number };
+/** "minimal" is fastest; models that don't accept it fall back to "low" automatically. Ignored before Gemini 3. */
+export type ThinkingLevel = "minimal" | "low";
+export type CompleteOptions = { system: string; user: string; maxTokens: number; json?: boolean; timeoutMs: number; temperature?: number; thinkingLevel?: ThinkingLevel };
+
+/** Gemini 3 or later (gemini-3-flash, gemini-3.5-flash-lite, …). Aliases such as gemini-flash-latest count as unknown. */
+export function isGemini3Plus(model: string): boolean {
+  const m = /^(?:models\/)?gemini-(\d+)(?:\.\d+)?-/i.exec(model.trim());
+  return Boolean(m && Number(m[1]) >= 3);
+}
 export type CompleteResult = { text: string; finish: "stop" | "length" | "refusal" | "other" };
 
 export async function complete(cfg: LlmConfig, o: CompleteOptions): Promise<CompleteResult> {
@@ -176,17 +184,31 @@ export async function complete(cfg: LlmConfig, o: CompleteOptions): Promise<Comp
 
   if (cfg.provider === "gemini") {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`;
-    const body = {
+    const g3 = isGemini3Plus(cfg.model);
+    const body = (level: ThinkingLevel | undefined) => ({
       systemInstruction: { parts: [{ text: o.system }] },
       contents: [{ role: "user", parts: [{ text: o.user }] }],
       generationConfig: {
         // Gemini 2.5+ "thinks" inside the output budget, so leave generous headroom.
         maxOutputTokens: Math.max(o.maxTokens * 2, 8_192),
-        temperature: o.temperature ?? 0.4,
+        // Google advises leaving Gemini 3 at its default temperature (1.0): lower values can make it loop until the output limit.
+        ...(g3 ? {} : { temperature: o.temperature ?? 0.4 }),
+        ...(g3 && level ? { thinkingConfig: { thinkingLevel: level } } : {}),
         ...(o.json ? { responseMimeType: "application/json" } : {}),
       },
-    };
-    const json = await fetchJson(url, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": cfg.apiKey }, body: JSON.stringify(body) }, o.timeoutMs, "gemini", cfg.model);
+    });
+    const send = (level: ThinkingLevel | undefined, timeoutMs: number) =>
+      fetchJson(url, { method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": cfg.apiKey }, body: JSON.stringify(body(level)) }, timeoutMs, "gemini", cfg.model);
+    const started = Date.now();
+    let json: Record<string, unknown>;
+    try {
+      json = await send(o.thinkingLevel, o.timeoutMs);
+    } catch (e) {
+      // Some Gemini 3 models (3.1 Pro, 3.7 Flash) reject "minimal": retry once at "low", within the same time budget.
+      if (g3 && o.thinkingLevel === "minimal" && e instanceof FieldworkError && e.code === "upstream_error" && /thinking/i.test(e.message)) {
+        json = await send("low", o.timeoutMs - (Date.now() - started));
+      } else throw e;
+    }
     const block = (json.promptFeedback as { blockReason?: string } | undefined)?.blockReason;
     if (block) return { text: "", finish: "refusal" };
     const cand = (json.candidates as { content?: { parts?: { text?: string; thought?: boolean }[] }; finishReason?: string }[] | undefined)?.[0];
